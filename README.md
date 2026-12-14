@@ -1,179 +1,117 @@
 # Saffron & Stone 🍽️
 
-A modern, light-theme restaurant and premium café ordering experience with a large multi-cuisine menu, a veg/non-veg filter, a shopping bag and Olive, an AI food guide.
+Saffron & Stone is a responsive restaurant and café website built with HTML, CSS and vanilla JavaScript. The public site is hosted on GitHub Pages.
 
-## Menu
+**Live website:** https://tanshi2003.github.io/Restaurant-website/
 
-The catalogue is generated from the supplied master menu and includes more than 1,000 food and drink entries across 32 collections, organised into 17 browseable top-level categories:
+## Current menu
 
-- North Indian, paneer specialities, breads, South Indian, regional Indian, street food, kebabs, biryani and rice
-- Chinese and Indo-Chinese, dim sum, Japanese, sushi, Korean and Thai
-- Italian, Mexican, burgers, sandwiches, wraps and subs
-- Breakfast, brunch, soups, snacks, salads and healthy bowls
-- Seafood, kids' menu, combos, platters and meal deals
-- Desserts, cakes, pastries, bakery, cookies, ice cream and frozen treats
-- Coffee, tea, cold coffee, frappes, milkshakes, mocktails, juices, lassi, coolers and specialty drinks
-- Extras and add-ons for pizza, burgers, pasta, drinks, sides and dips
+The source catalogue in menu-data.js contains **780 records**. The customer-facing menu currently shows **313 items across 11 collections**. Of those visible items, 308 are labelled vegetarian and five are marked **Check with kitchen**.
 
-The optional alcohol bar menu from the source list is not included. Dish photos use a varied image pool selected by dish name and menu section; the collection is illustrative, not 1,089 individually licensed photos.
+The site hides dishes that are unavailable, have no suitable image, belong to a hidden collection, or are labelled non-vegetarian. Olive receives the same customer-visible catalogue, so it should not recommend or add hidden dishes. Photo credits and licence information are recorded in assets/dishes/ATTRIBUTION.md where available.
 
 ## Features
 
-- Explore Menu opens a category picker; selecting a category jumps to that collection's dishes
-- Dish-aware food photography with multiple image choices matched by dish type
-- Full menu search and incremental show-more loading
-- **All / Veg / Non-veg / Check with kitchen** dietary filter. Items whose names do not establish their ingredients are kept out of the Veg and Non-veg filters until the kitchen confirms them.
-- Persistent customer accounts with email sign-up, sign-in, password reset and saved delivery details
-- Shopping bag with quantity controls, server-calculated totals, delivery fee and free-delivery threshold
-- Authenticated checkout with cash on delivery and a visual-only online-payment selector
-- Explicit unpaid status for online-payment UI selections; no payment gateway or money collection
-- Customer order history with payment and fulfilment status
-- Olive, a multi-turn AI assistant for food details and recommendations
-- Responsive light theme with hover states and animated section reveals
-- Vanilla HTML, CSS and JavaScript for the frontend
+- Responsive restaurant landing page and category picker.
+- Searchable menu with category and dietary filters.
+- Customer-visible dish cards with prices and image credits.
+- Shopping bag with quantity controls and browser-side persistence.
+- Olive, an AI food guide powered by Google Gemini, for menu questions, recommendations and bag management.
+- Supabase customer accounts with sign-up, sign-in, password reset, profile details, saved addresses and preferences.
+- Customer order history through a secured Supabase Edge Function.
+- Checkout UI with cash-on-delivery and a visual-only online-payment choice.
+
+## What is and is not connected
+
+| Capability | Current status |
+| --- | --- |
+| Customer accounts and profile | Supabase Auth |
+| Saved addresses and preferences | Supabase user metadata |
+| Order history | Supabase Edge Function, authenticated and user-scoped |
+| Olive AI chat | Vercel serverless function + Google Gemini |
+| Add/update/remove items in the bag | Supported by the website and Olive |
+| Live order placement | **Disabled** until prices and fulfilment are verified |
+| Online payment transactions | **Not integrated**; payment choice is display-only |
+| Table reservations | Not integrated |
+| Live staff messaging / handoff | Not integrated |
+| WhatsApp ordering | Not integrated |
+
+Olive only has tools for actions the website currently supports: add items, update quantities, remove items, show the bag and open checkout. It must not claim that a booking or staff handoff has been submitted.
+
+## Architecture
+
+- **GitHub Pages:** serves the static frontend.
+- **Supabase Auth and Postgres:** customer authentication, profiles, saved preferences and order data.
+- **Supabase Edge Function:** restaurant-orders serves authenticated order history and contains a guarded order-creation path.
+- **Vercel:** runs api/chat.mjs for Olive AI only. Vercel is not used for customer accounts or order history.
+
+### Olive AI deployment
+
+The frontend calls the current Vercel endpoint:
+
+~~~text
+https://restaurant-website-psi-umber.vercel.app/api/chat
+~~~
+
+The endpoint source is api/chat.mjs; vercel.json configures the Vercel deployment.
+
+1. Deploy this repository to Vercel with the project root as the root directory.
+2. In Vercel **Settings → Environment Variables**, add GEMINI_API_KEY for the Production environment.
+3. Keep the key server-side. Never add it to index.html, config.js, menu-data.js or any other browser file.
+4. Redeploy the Vercel project after changing environment variables.
+5. Open the endpoint URL above. A healthy GET response should report configured: true.
+
+The default model is gemini-3.5-flash-lite. An optional GEMINI_MODEL environment variable can override it. Remove an override if that model is unavailable to the configured Gemini API key.
+
+### Supabase accounts and order history
+
+The public Supabase project URL and Publishable key are stored in config.js. A Publishable key is intended for browser use; never place a Supabase Secret/service-role key in this repository.
+
+The order-history function is:
+
+~~~text
+https://btlhqtqmonwtnjjyfcce.supabase.co/functions/v1/restaurant-orders
+~~~
+
+Its source is supabase/functions/restaurant-orders/index.ts. JWT verification is enabled. The function uses the signed-in customer's session and Row Level Security to return only that customer's orders.
+
+For project configuration, schema deployment, authentication redirect URLs and testing steps, see [supabase/SETUP.md](supabase/SETUP.md).
+
+**Order placement is intentionally disabled.** The Edge Function refuses order creation unless both ORDERS_ENABLED=true and MENU_PRICES_VERIFIED=true are configured server-side. The frontend also keeps orderPlacementEnabled: false in config.js. Do not enable these until menu prices, delivery coverage, opening hours and fulfilment have been confirmed. Online payment remains display-only.
 
 ## Run locally
 
-Open index.html in a browser, or run:
+From the repository root:
 
-    python -m http.server 8000
+~~~bash
+python -m http.server 8000
+~~~
 
-Then visit http://localhost:8000.
+Open http://localhost:8000/ when serving from the repository root.
 
-The Olive AI chat endpoint currently remains on Vercel at /api/chat. Customer accounts, order history and the future order API use Supabase. To test chat locally, use the Vercel CLI and configure GEMINI_API_KEY in your local environment.
+The customer site can be previewed locally. Olive still requires the Vercel chat endpoint and a valid server-side Gemini API key. The Supabase functions also need the configured Supabase project.
 
-## Connect Olive to Gemini
+## Main files
 
-1. Create an API key in [Google AI Studio](https://aistudio.google.com/app/apikey).
-2. In the Vercel project for this repository, open **Settings → Environment Variables**.
-3. Add **GEMINI_API_KEY** with the API key value. Keep it server-side; never put it in index.html or menu-data.js.
-4. Add it to the Production environment (and Preview if you want preview deployments to use the bot), save, then redeploy.
-5. The browser on GitHub Pages calls the Vercel chat function at **https://restaurant-website.vercel.app/api/chat**. If your Vercel production domain is different, set window.RESTAURANT_CHAT_ENDPOINT in the page to https://YOUR-VERCEL-DOMAIN/api/chat.
+~~~text
+.
+├── index.html
+├── menu-data.js
+├── config.js
+├── account-checkout.js
+├── api/
+│   └── chat.mjs
+├── supabase/
+│   ├── schema.sql
+│   ├── SETUP.md
+│   └── functions/
+│       └── restaurant-orders/
+│           └── index.ts
+└── assets/
+    └── dishes/
+        └── ATTRIBUTION.md
+~~~
 
-The API uses gemini-3.5-flash-lite by default. You can override it with the Vercel environment variable GEMINI_MODEL.
+## Before enabling real orders
 
-Olive can explain common food styles and suggest listed menu items. Exact recipes, allergens, cross-contamination and kitchen availability are not stored in this sample catalogue, so the bot is instructed not to guess.
-
-## Customer accounts, ordering and payment UI
-
-The customer account panel uses Supabase Auth for sign-in, profiles, saved addresses and preferences. Order history and the order API are handled by a Supabase Edge Function. The public website remains hosted on GitHub Pages.
-
-**Online payment is display-only.** The site does not connect to a payment gateway or collect money.
-
-### Supabase Edge Function
-
-The `restaurant-orders` function is stored in `supabase/functions/restaurant-orders/index.ts` and deployed to:
-
-`https://btlhqtqmonwtnjjyfcce.supabase.co/functions/v1/restaurant-orders`
-
-It uses the authenticated customer's JWT and a user-scoped Supabase client. Order history is protected by Row Level Security. The database order-creation function checks that the signed-in user can create orders only for their own account. No service-role or secret key is exposed in the browser.
-
-Order placement remains disabled until menu prices and fulfilment details are verified. The Edge Function checks `ORDERS_ENABLED=true` and `MENU_PRICES_VERIFIED=true` before it accepts an order.
-
-### Deployment
-
-Deploy the function through the Supabase dashboard or CLI. Keep JWT verification enabled so only authenticated customer sessions can access the function.
-
-## Deployment
-
-GitHub Pages publishes the static frontend. Supabase Edge Functions provide authenticated order history and order API functionality. The remaining api/chat.mjs function runs on Vercel for Olive AI only; Vercel is no longer used for customer accounts or orders.
-
-## Files
-
-    .
-    ├── index.html
-    ├── menu-data.js
-    ├── config.js
-    ├── account-checkout.js
-    ├── README.md
-    ├── api/
-    │   └── chat.mjs
-    ├── supabase/
-    │   └── schema.sql
-    └── scripts/
-        └── sync-menu-to-supabase.mjs
-
-## Before going live
-
-Confirm the restaurant identity, address, contact details, hours, menu prices, delivery policy and food photography before launch. Verify dietary labels and allergen details with the kitchen. Items marked Check with kitchen are intentionally excluded from Veg and Non-veg filters until confirmed. Keep live ordering disabled until the business has verified all details and tested the complete payment and fulfilment flow.
-## Generate one unique photo for every menu entry
-
-The repository includes a resumable GitHub Actions image generator. It creates one separate, dish-specific image file for each menu entry (including add-ons), checks image file hashes so identical files are not reused, updates the menu data with the local image path, and commits completed assets directly to `main`.
-
-### One-time setup
-
-1. Create a secret API key at [Pollinations](https://enter.pollinations.ai/). The current image-generation API requires an authenticated secret key; image calls spend from the account/key budget. Set a spending cap that you are comfortable with and restrict the key to the image model if possible.
-2. In this GitHub repository, open **Settings → Secrets and variables → Actions → New repository secret**.
-3. Name the secret `POLLINATIONS_API_KEY` and paste the key value there. Do not paste it into chat, the website, or a committed file.
-
-### Generate the images
-
-1. Open the repository's **Actions** tab.
-2. Choose **Generate unique dish photos**.
-3. Click **Run workflow** on `main`. Leave the limit at `0` to generate all remaining images, or enter a smaller number to do a batch.
-4. The workflow saves each image under `assets/dishes/`, updates `menu-data.js`, and commits completed batches to `main`. Rerun the workflow to resume; existing local images are skipped.
-
-The default model is FLUX.1 Schnell at 640 × 480, then images are resized and compressed to JPEG (quality 78) before they are committed. The workflow uses a unique prompt and seed for each item and rejects identical image files. AI image generation is not guaranteed to reproduce every recipe perfectly, so review the resulting menu photos before using them commercially. Generated assets are AI-created and should be reviewed for accuracy.
-
-**Cost note:** 1,089 separate images require 1,089 generation calls. The total charge depends on the live model price and your Pollinations account. The workflow does not run until you manually trigger it with your secret configured. It commits each completed batch to `main` and triggers the GitHub Pages deployment. It will stop if the provider rejects requests because of an exhausted budget or key permissions.
-
-## Free dish image sourcing (no paid API)
-
-The repository uses the Openverse public API to search for openly licensed photographs. Openverse permits anonymous API access, subject to rate limits. The downloader filters to CC0, Public Domain Mark, CC BY and CC BY-SA photographs, and searches by the exact menu-item name. It downloads unique images, records the creator/source/licence, and stores the credit list at `assets/dishes/ATTRIBUTION.md`.
-
-### Run an image batch
-
-1. Open **Actions → Source free dish photos**.
-2. Select the `main` branch and run the workflow. The default batch is 25 dishes.
-3. Open the run's **Summary** tab to see how many images were found, how many still need images, and how many had no suitable result.
-4. Repeat batches to process the remaining dishes. To retry dishes previously marked with no matching result, choose the `retry_no_match` option.
-
-No API key or payment is required. Openverse rate limits still apply. Some rare or very specific dishes may not have an accurately matched, openly licensed photograph; those are left on a neutral placeholder rather than assigned an unrelated food image. Review every photo and its licence before commercial use. Openverse itself cautions that licence metadata may not always be accurate.
-
-The former paid Pollinations image-generation workflow has been removed. The 125 already-created local AI images are preserved; the remaining menu entries are now handled by the free Openverse workflow.
-
-
-## Image progress and no-match dishes
-
-The **Source free dish photos** GitHub Actions run has a **Summary** tab with the exact live counts:
-- Unique local images ready
-- Total catalogue entries still without a matched image
-- Not searched yet
-- Searched, no suitable openly licensed photo found
-- Visible menu entries after hiding no-match dishes
-
-Dishes marked `no-match` are hidden from the customer-facing category picker, menu results and Olive recommendations. Their records remain in `menu-data.js` with their IDs and `no-match` status, so they can be retried later by enabling the workflow's `retry_no_match` option. When a matching photo is found, the dish automatically returns to the visible menu.
-
-
-## Olive AI food guide troubleshooting
-
-Olive uses the Vercel serverless endpoint `api/chat.mjs` and Google Gemini. The Gemini API key must be configured only as the Vercel environment variable `GEMINI_API_KEY` for the Production environment. Do not add the key to this repository or any browser JavaScript. The default model is `gemini-3.5-flash-lite`; an optional `GEMINI_MODEL` variable can override it. Remove that override if an unavailable model was configured.
-
-The endpoint supports `GET /api/chat` as a safe health check. It returns whether the server is deployed and whether the Gemini key is configured, without returning the key. Open `https://restaurant-website.vercel.app/api/chat` in a browser to check it. Expected healthy response has `configured: true`. A `configured: false` result means the Vercel key still needs to be added and the project redeployed.
-
-On the GitHub Pages site, the browser calls `https://restaurant-website.vercel.app/api/chat`. If the actual Vercel project uses a different production domain, set `window.RESTAURANT_CHAT_ENDPOINT` in a small deployment config script to that project's `/api/chat` URL. The chat panel reports connection and API errors instead of hiding every failure behind a generic message.
-
-
-## Vercel deployment for Olive
-
-The project uses the Vercel **Other** framework preset (explicitly set by the root `vercel.json`). Static files are served from the repository root, and `api/chat.mjs` is deployed as the Node.js Web Handler at `/api/chat`. The chat endpoint supports GET health checks and POST Gemini requests. The Gemini key stays in the Vercel server environment as `GEMINI_API_KEY`.
-
-
-### Current production chat endpoint
-
-The GitHub Pages frontend uses the Vercel Production API endpoint:
-`https://restaurant-website-psi-umber.vercel.app/api/chat`.
-The frontend defines `CHAT_API_URL` and allows an optional `window.RESTAURANT_CHAT_ENDPOINT` override before the inline application script. Keep the API domain aligned with the current Production domain shown in Vercel → Project → Domains.
-
-
-## Olive AI ordering agent (2026-12-14)
-
-Olive now uses Gemini function calling and retrieval over the full customer-visible menu. The browser sends the available catalogue and live bag state; the server performs typo-tolerant fuzzy matching and supplies relevant menu candidates to Gemini. The model can request validated cart tools, and the browser applies only actions whose menu IDs exist and are currently available.
-
-Website tools: add multiple dishes with quantities, set quantities, remove items, show the bag and open checkout. Olive can also display clickable dish suggestions. The customer bag persists in local storage on that browser. Dish requests with spelling mistakes are matched to canonical menu names; ambiguous requests should trigger a clarification rather than an automatic substitution.
-
-**Integration limits:** table booking, WhatsApp ordering, live staff handoff and online payment transactions are not connected. Customer accounts and order placement are implemented in this branch, but remain disabled until Supabase, approved menu pricing and the restaurant's fulfilment process are configured. The payment-method selector is visual only.
-
-## Current image audit (2026-12-14)
-
-The catalogue contains 1,089 item records. A full visual audit found 169 additional dishes whose photos were clearly unrelated or showed the wrong food, across both Openverse-sourced and AI-generated images. Those records are now marked `no-match` and excluded from the menu and Olive recommendations. The customer-visible menu now contains 431 items, with 658 records hidden pending suitable photos. Dish IDs and records are preserved in `menu-data.js` so the items can be re-imaged and restored later; their existing image files are not deleted.
+Confirm the restaurant's identity and contact details, current menu prices, delivery area, hours, cancellation/refund policy and fulfilment process. Review every dish image and its licence. Verify dietary and allergen information with the kitchen. Test authenticated order history before enabling order creation. No payment gateway is currently connected.

@@ -11,7 +11,8 @@
       "bundleIdentifier": "com.tanshi.saffronstone"
     },
     "android": {
-      "package": "com.tanshi.saffronstone"
+      "package": "com.tanshi.saffronstone",
+      "softwareKeyboardLayoutMode": "resize"
     },
     "plugins": [
       "expo-router",

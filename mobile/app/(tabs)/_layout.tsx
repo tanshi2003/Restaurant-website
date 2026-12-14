@@ -1,5 +1,7 @@
-import { Tabs } from "expo-router";
+import { Tabs, router } from "expo-router";
+import { BottomTabBar } from "@react-navigation/bottom-tabs";
 import { Ionicons } from "@expo/vector-icons";
+import { Pressable, StyleSheet, View } from "react-native";
 import { theme } from "@/constants/theme";
 
 const icons: Record<string, keyof typeof Ionicons.glyphMap> = {
@@ -21,6 +23,19 @@ const labels: Record<string, string> = {
 export default function TabLayout() {
   return (
     <Tabs
+      tabBar={(props) => (
+        <View>
+          <BottomTabBar {...props} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Open Olive food guide"
+            onPress={() => router.push("/olive")}
+            style={styles.oliveFab}
+          >
+            <Ionicons name="sparkles" color="#FFFFFF" size={23} />
+          </Pressable>
+        </View>
+      )}
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarActiveTintColor: theme.colors.green,
@@ -47,3 +62,24 @@ export default function TabLayout() {
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  oliveFab: {
+    position: "absolute",
+    right: 18,
+    bottom: 78,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: theme.colors.green,
+    borderWidth: 3,
+    borderColor: theme.colors.white,
+    elevation: 8,
+    shadowColor: "#000000",
+    shadowOpacity: 0.18,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 }
+  }
+});

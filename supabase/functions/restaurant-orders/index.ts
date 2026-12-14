@@ -71,7 +71,7 @@ Deno.serve(async (request: Request) => {
   }
 
   const authHeader = request.headers.get("Authorization") || "";
-  const token = authHeader.match(/^Bearer\\s+(.+)$/i)?.[1]?.trim();
+  const token = authHeader.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
   if (!token) {
     return json({ error: "Please sign in again to view your orders." }, 401, cors);
   }
@@ -126,7 +126,7 @@ Deno.serve(async (request: Request) => {
       phone: String(rawCustomer.phone || "").trim().slice(0, 24),
       address: String(rawCustomer.address || "").trim().slice(0, 800)
     };
-    const phoneDigits = customer.phone.replace(/\\D/g, "");
+    const phoneDigits = customer.phone.replace(/\D/g, "");
     if (customer.name.length < 2 || phoneDigits.length < 10 || phoneDigits.length > 15 || customer.address.length < 10) {
       return json({
         error: "Enter your name, a valid 10 to 15 digit phone number and a complete delivery address."

@@ -1,6 +1,7 @@
 const ALLOWED_ORIGINS=new Set(["https://tanshi2003.github.io"]);
 const MAX_CATALOG=1200,MAX_HISTORY=12,MAX_MESSAGE=1400,MODEL_DEFAULT="gemini-3.5-flash-lite";
 const rateBuckets=new Map();
+const HIDDEN_CATEGORIES=new Set(["Sushi & Asian","Seafood","Extras & Add-ons","Kids","Café & Fast Food","Café Favourites"]);
 function json(payload,status=200,headers={}){return new Response(JSON.stringify(payload),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store",...headers}})}
 function corsHeaders(origin){if(!origin)return{};const local=/^http:\/\/localhost(?::\d+)?$/i.test(origin),vercel=/^https:\/\/[a-z0-9.-]+\.vercel\.app$/i.test(origin);if(!ALLOWED_ORIGINS.has(origin)&&!local&&!vercel)return null;return{"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type, Accept","Access-Control-Max-Age":"86400","Vary":"Origin"}}
 function modelName(){const v=String(process.env.GEMINI_MODEL||MODEL_DEFAULT).trim();return/^[a-zA-Z0-9._-]{3,100}$/.test(v)?v:MODEL_DEFAULT}
@@ -33,21 +34,35 @@ function retrieve(message,catalog,history){
  const filters=filtersFor(message);
  const filtered=catalog.filter(d=>{if(filters.diet&&d.diet!==filters.diet)return false;if(filters.maxPrice!==null&&Number(d.price)>filters.maxPrice)return false;if(filters.category&&!normalise(d.cat+" "+d.cuisine+" "+d.section).includes(filters.category))return false;if(filters.spicy&&!/spicy|chilli|chili|hot|schezwan|peri peri/i.test(d.name+" "+d.desc+" "+d.keywords))return false;return true}).sort((a,b)=>Number(a.price)-Number(b.price)).slice(0,24);
  for(const d of filtered)if(!chosen.has(d.id))chosen.set(d.id,{...d,matchScore:.51});
- if(!chosen.size)for(const d of catalog.slice(0,18))chosen.set(d.id,{...d,matchScore:.4});
  const items=[...chosen.values()].slice(0,36).map(d=>({id:d.id,name:d.name,category:d.cat,section:d.section,subcategory:d.subcategory,price:d.price,diet:d.diet,description:d.desc||"",available:d.available!==false,matchScore:d.matchScore}));
  const hasRelevantContext=groups.length>0||Boolean(filters.diet||filters.maxPrice!==null||filters.category||filters.spicy);return{items,groups:groups.map(g=>({mention:g.mention,matches:g.matches.map(d=>({id:d.id,name:d.name,price:d.price,diet:d.diet,score:d.matchScore}))})),hasRelevantContext};
 }
-function cleanCatalog(raw){if(!Array.isArray(raw))return[];return raw.slice(0,MAX_CATALOG).map(d=>({id:Number(d?.id),name:String(d?.name||"").slice(0,100),cat:String(d?.cat||d?.category||"").slice(0,50),cuisine:String(d?.cuisine||"").slice(0,50),section:String(d?.section||"").slice(0,70),subcategory:String(d?.subcategory||"").slice(0,60),price:Number.isFinite(Number(d?.price))?Number(d.price):null,diet:["veg","nonveg","unknown"].includes(d?.diet)?d.diet:"unknown",desc:String(d?.desc||d?.description||"").slice(0,180),keywords:String(d?.keywords||"").slice(0,180),aliases:String(d?.aliases||"").slice(0,120),available:d?.available!==false&&d?.imageStatus!=="no-match",imageStatus:String(d?.imageStatus||"ready")})).filter(d=>Number.isInteger(d.id)&&d.name&&d.available&&d.imageStatus==="ready")}
+function cleanCatalog(raw){
+ if(!Array.isArray(raw))return[];
+ return raw.slice(0,MAX_CATALOG).map(d=>({
+  id:Number(d?.id),
+  name:String(d?.name||"").trim().slice(0,100),
+  cat:String(d?.cat||d?.category||"").trim().slice(0,50),
+  cuisine:String(d?.cuisine||"").slice(0,50),
+  section:String(d?.section||"").slice(0,70),
+  subcategory:String(d?.subcategory||"").slice(0,60),
+  price:d?.price!==null&&d?.price!==undefined&&Number.isFinite(Number(d.price))?Number(d.price):null,
+  diet:["veg","nonveg","unknown"].includes(d?.diet)?d.diet:"unknown",
+  desc:String(d?.desc||d?.description||"").slice(0,180),
+  keywords:String(d?.keywords||"").slice(0,180),
+  aliases:String(d?.aliases||"").slice(0,120),
+  available:d?.available===true,
+  imageStatus:String(d?.imageStatus||"")
+ })).filter(d=>Number.isSafeInteger(d.id)&&d.id>0&&d.name&&d.price!==null&&d.price>=0&&d.diet!=="nonveg"&&d.available&&d.imageStatus==="ready"&&!HIDDEN_CATEGORIES.has(d.cat));
+}
 function cleanHistory(raw){if(!Array.isArray(raw))return[];const out=[];let prev=null;for(const x of raw.slice(-MAX_HISTORY)){if(!x||!["user","model"].includes(x.role)||typeof x.text!=="string")continue;const text=x.text.trim().slice(0,MAX_MESSAGE);if(!text||x.role===prev)continue;out.push({role:x.role,parts:[{text}]});prev=x.role}while(out.length&&out[0].role==="model")out.shift();return out}
 function cleanCart(raw,catalog){if(!Array.isArray(raw))return[];const map=new Map(catalog.map(d=>[d.id,d]));return raw.slice(0,80).map(x=>{const id=Number(x?.id),quantity=Math.max(0,Math.min(30,Math.floor(Number(x?.quantity)||0))),d=map.get(id);return d&&quantity?{id,name:d.name,quantity,price:d.price}:null}).filter(Boolean)}
 const TOOLS=[
- {name:"add_items_to_cart",description:"Add one or more exact menu items to the customer's bag. Use only IDs from MENU MATCHES. Use for explicit add/order/get/I want/can I have requests, including misspellings. If there are several plausible variants, ask which one and do not add.",parameters:{type:"OBJECT",properties:{items:{type:"ARRAY",items:{type:"OBJECT",properties:{dish_id:{type:"INTEGER"},quantity:{type:"INTEGER"}},required:["dish_id","quantity"]}}},required:["items"]}},
+ {name:"add_items_to_cart",description:"Add one or more exact, currently visible menu items to the customer's bag. Use only IDs from MENU MATCHES. Use for explicit add/order/get/I want/can I have requests, including misspellings. If several variants are plausible, ask the customer to choose.",parameters:{type:"OBJECT",properties:{items:{type:"ARRAY",items:{type:"OBJECT",properties:{dish_id:{type:"INTEGER"},quantity:{type:"INTEGER"}},required:["dish_id","quantity"]}}},required:["items"]}},
  {name:"set_cart_quantity",description:"Set the quantity of items already in CURRENT BAG. Set zero to remove an item.",parameters:{type:"OBJECT",properties:{items:{type:"ARRAY",items:{type:"OBJECT",properties:{dish_id:{type:"INTEGER"},quantity:{type:"INTEGER"}},required:["dish_id","quantity"]}}},required:["items"]}},
  {name:"remove_cart_items",description:"Remove items from CURRENT BAG using their IDs.",parameters:{type:"OBJECT",properties:{dish_ids:{type:"ARRAY",items:{type:"INTEGER"}}},required:["dish_ids"]}},
  {name:"show_cart",description:"Open and show the current customer bag.",parameters:{type:"OBJECT",properties:{}}},
- {name:"open_checkout",description:"Open the existing checkout form when the customer asks to check out. Never claim order placement or payment.",parameters:{type:"OBJECT",properties:{}}},
- {name:"request_table_booking",description:"Use for table booking requests. The current site has no live booking provider; do not say booking is sent or confirmed.",parameters:{type:"OBJECT",properties:{date:{type:"STRING"},time:{type:"STRING"},party_size:{type:"INTEGER"},customer_name:{type:"STRING"},phone:{type:"STRING"},notes:{type:"STRING"}},required:["date","time","party_size"]}},
- {name:"request_staff_handoff",description:"Escalate complaints, refunds, allergies, food safety, accessibility or explicit requests for a human. Do not claim staff were notified.",parameters:{type:"OBJECT",properties:{reason:{type:"STRING"},summary:{type:"STRING"}},required:["reason","summary"]}}
+ {name:"open_checkout",description:"Open the existing checkout form when the customer asks to check out. Never claim that an order or payment has been completed.",parameters:{type:"OBJECT",properties:{}}}
 ];
 function isUnambiguousCandidate(id,retrieval){
  const groups=(retrieval.groups||[]).filter(g=>g.matches.some(m=>Number(m.id)===Number(id)));
@@ -68,8 +83,6 @@ function validateCalls(parts,catalog,retrieval,cart){
   else if(call.name==="remove_cart_items"){const ids=(Array.isArray(a.dish_ids)?a.dish_ids:[]).map(Number).filter(id=>bag.has(id)).slice(0,12);if(ids.length)actions.push({type:"remove_from_cart",dishIds:ids})}
   else if(call.name==="show_cart")actions.push({type:"show_cart"});
   else if(call.name==="open_checkout")actions.push({type:cart.length?"open_checkout":"show_cart"});
-  else if(call.name==="request_table_booking")actions.push({type:"handoff",kind:"booking",details:{date:String(a.date||"").slice(0,80),time:String(a.time||"").slice(0,60),partySize:Math.max(1,Math.min(30,Number(a.party_size)||1)),customerName:String(a.customer_name||"").slice(0,100),phone:String(a.phone||"").slice(0,40),notes:String(a.notes||"").slice(0,400)}});
-  else if(call.name==="request_staff_handoff")actions.push({type:"handoff",kind:"staff",reason:String(a.reason||"Support needed").slice(0,120),summary:String(a.summary||"").slice(0,500)});
  }
  return actions;
 }
@@ -77,14 +90,14 @@ function promptFor(retrieval,cart){
  return[
  "You are Olive, the customer-support and ordering assistant for Saffron & Stone.",
  "Act like a real website ordering agent, not a generic chatbot. Understand typos, misspellings, casual requests, Indian English, quantities and follow-up references.",
- "The MENU MATCHES are the retrieved source of truth for available menu items, names, prices and dietary labels. Never invent dishes, prices, ingredients, stock or order status.",
- "If spelling is wrong but one menu item is clearly the strongest match, use the canonical menu item ID. For example, 'buter chiken' means 'Butter Chicken'.",
+ "The MENU MATCHES are the only source of truth for currently visible dishes, names, prices and dietary labels. The catalogue excludes hidden, unavailable, non-veg and image-pending items. Never invent dishes, prices, ingredients, stock or order status, and never recommend an item absent from MENU MATCHES.",
+ "When spelling is unclear, match against the current MENU MATCHES and use a canonical menu item ID only when one result is clearly stronger. Never use remembered examples or general food knowledge as proof that a dish is available.",
  "When a customer clearly wants a dish added (add/order/get/bring/I want/can I have), call add_items_to_cart and respect quantities. For multiple requested dishes, add each exact match.",
  "If several similar dishes match an ambiguous phrase such as 'burger', ask the customer to choose. Never silently substitute or add a random item.",
- "Recommendations are not orders. Do not add suggested dishes unless the customer asked you to add/order them.",
+ "Recommendations are not orders. Do not add suggested dishes unless the customer explicitly asked you to add/order them. If there is no reliable match, say you could not find that item in the current menu and ask whether the customer wants suggestions from available items. Never substitute silently.",
  "Use set_cart_quantity, remove_cart_items and show_cart to operate on the current bag. Use open_checkout only when asked. Browser code applies validated actions.",
- "Use request_table_booking for booking requests and request_staff_handoff for complaints, refunds, allergies/safety issues or explicit human requests. State clearly that these are not sent or confirmed because no live booking/staff integration is configured.",
- "Never guess about allergens, cross-contamination, halal/Jain status or medical/food safety. Escalate to staff.",
+ "Table reservations and live staff messaging are not connected. Do not collect booking details, claim that a reservation or staff message was submitted, or say a person has been notified. Direct customers to the website’s Find Us section to contact the restaurant.",
+ "Never guess about allergens, cross-contamination, halal/Jain status or food safety. Explain that the website cannot verify these details and direct the customer to contact the restaurant through Find Us.",
  "Keep responses concise, warm and helpful. Mention prices only from MENU MATCHES and format them as ₹.",
  "",
  "MENU MATCHES:",JSON.stringify(retrieval.items),
@@ -97,9 +110,7 @@ function fallbackReply(actions,cart){
  if(actions.some(x=>x.type==="set_cart_quantity"))return"Your bag quantities are updated.";
  if(actions.some(x=>x.type==="remove_from_cart"))return"Done, I've removed that from your bag.";
  if(actions.some(x=>x.type==="show_cart"))return cart.length?"Here's your bag: "+cart.map(x=>x.quantity+" × "+x.name).join(", ")+".":"Your bag is empty. Tell me what you'd like and I'll add it.";
- if(actions.some(x=>x.type==="open_checkout"))return "I've opened checkout. Sign in to place your order and choose your payment method.";
- if(actions.some(x=>x.type==="handoff"))return"This needs the restaurant team. Live staff messaging and table booking aren't connected, so I haven't sent or confirmed a request.";
- return"I can find dishes, explain the menu and manage your bag. What would you like?";
+ if(actions.some(x=>x.type==="open_checkout"))return "I've opened checkout. Sign in to place your order and choose your payment method.";\n return"I can find dishes, explain the menu and manage your bag. What would you like?";
 }
 export default{
  async fetch(request){
@@ -108,7 +119,7 @@ export default{
   if(request.method==="OPTIONS")return new Response(null,{status:204,headers:cors||{}});
   if(request.method==="GET"){
    const configured=Boolean(String(process.env.GEMINI_API_KEY||"").trim());
-   return json({service:"Olive AI ordering assistant",status:configured?"online":"needs_configuration",configured,provider:"Google Gemini",model:modelName(),tools:["add_items_to_cart","set_cart_quantity","remove_cart_items","show_cart","open_checkout","request_table_booking","request_staff_handoff"],orderServiceConfigured:Boolean(process.env.SUPABASE_URL&&process.env.SUPABASE_ANON_KEY&&process.env.SUPABASE_SERVICE_ROLE_KEY),paymentGatewayConfigured:Boolean(process.env.RAZORPAY_KEY_ID&&process.env.RAZORPAY_KEY_SECRET),staffHandoffConfigured:Boolean(process.env.SUPPORT_WEBHOOK_URL),bookingProviderConfigured:Boolean(process.env.BOOKING_WEBHOOK_URL)},200,cors||{});
+   return json({service:"Olive AI ordering assistant",status:configured?"online":"needs_configuration",configured,provider:"Google Gemini",model:modelName(),tools:["add_items_to_cart","set_cart_quantity","remove_cart_items","show_cart","open_checkout"],orderServiceConfigured:Boolean(process.env.SUPABASE_URL&&process.env.SUPABASE_ANON_KEY&&process.env.SUPABASE_SERVICE_ROLE_KEY),paymentGatewayConfigured:Boolean(process.env.RAZORPAY_KEY_ID&&process.env.RAZORPAY_KEY_SECRET),staffHandoffConfigured:Boolean(process.env.SUPPORT_WEBHOOK_URL),bookingProviderConfigured:Boolean(process.env.BOOKING_WEBHOOK_URL)},200,cors||{});
   }
   if(request.method!=="POST")return json({code:"METHOD_NOT_ALLOWED",error:"Use POST to send Olive a message."},405,cors||{});
   const apiKey=String(process.env.GEMINI_API_KEY||"").trim();

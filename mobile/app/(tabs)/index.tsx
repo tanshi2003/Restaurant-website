@@ -38,7 +38,6 @@ export default function HomeScreen() {
             <Pressable style={styles.primaryButton} onPress={() => router.push("/(tabs)/menu")}>
               <Text style={styles.primaryText}>Explore menu ↗</Text>
             </Pressable>
-            <Link href="/olive" style={styles.secondaryButton}>Ask Olive ↗</Link>
           </View>
           <Text style={styles.meta}>313 dishes & drinks  ·  11 collections  ·  A little joy in every bite</Text>
         </View>

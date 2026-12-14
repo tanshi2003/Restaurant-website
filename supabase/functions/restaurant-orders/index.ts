@@ -31,10 +31,10 @@ function getPublishableKey(): string {
   if (keyMap) {
     try {
       const parsed = JSON.parse(keyMap) as Record<string, unknown>;
-      const defaultKey = parsed.default;
-      if (typeof defaultKey === "string" && defaultKey.trim()) return defaultKey.trim();
-      const firstKey = Object.values(parsed).find((value) => typeof value === "string" && value.trim());
-      if (typeof firstKey === "string") return firstKey.trim();
+      const preferred = parsed.default;
+      if (typeof preferred === "string" && preferred.trim()) return preferred.trim();
+      const first = Object.values(parsed).find((value) => typeof value === "string" && value.trim());
+      if (typeof first === "string") return first.trim();
     } catch (error) {
       console.error("Could not read Supabase publishable-key configuration:", error instanceof Error ? error.message : String(error));
     }
@@ -46,92 +46,61 @@ function createUserClient(authHeader: string) {
   const url = String(Deno.env.get("SUPABASE_URL") || "").trim();
   const key = getPublishableKey();
   if (!url || !key) throw new Error("Supabase URL or publishable key is not configured.");
-
   return createClient(url, key, {
-    global: {
-      headers: { Authorization: authHeader }
-    },
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false,
-      detectSessionInUrl: false
-    }
+    global: { headers: { Authorization: authHeader } },
+    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false }
   });
 }
 
 Deno.serve(async (request: Request) => {
   const origin = request.headers.get("Origin") || "";
   const cors = buildCorsHeaders(origin);
-  if (!cors) {
-    return Response.json({ error: "This website is not allowed to use the order service." }, { status: 403 });
-  }
-
-  if (request.method === "OPTIONS") {
-    return new Response(null, { status: 204, headers: cors });
-  }
+  if (!cors) return Response.json({ error: "This website is not allowed to use the order service." }, { status: 403 });
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
 
   const authHeader = request.headers.get("Authorization") || "";
   const token = authHeader.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
-  if (!token) {
-    return json({ error: "Please sign in again to view your orders." }, 401, cors);
-  }
+  if (!token) return json({ error: "Please sign in again to view your orders." }, 401, cors);
 
   try {
     const supabase = createUserClient(authHeader);
     const { data: authData, error: authError } = await supabase.auth.getUser(token);
     const user = authData?.user;
-    if (authError || !user?.id) {
-      return json({ error: "Your sign-in session could not be verified. Please sign in again." }, 401, cors);
-    }
+    if (authError || !user?.id) return json({ error: "Your sign-in session could not be verified. Please sign in again." }, 401, cors);
     const userId = user.id;
 
     if (request.method === "GET") {
       const { data, error } = await supabase
         .from("orders")
-        .select("id,created_at,order_status,payment_status,payment_method,total,delivery_address,order_items(item_name,unit_price,quantity,line_total)")
+        .select("id,created_at,order_type,table_number,order_status,payment_status,payment_method,total,order_items(item_name,unit_price,quantity,line_total)")
         .eq("user_id", userId)
         .order("created_at", { ascending: false })
         .limit(25);
-
       if (error) {
         console.error("Order history query failed:", error.message);
         return json({ error: "Your order history could not be loaded. Please try again." }, 500, cors);
       }
-
       return json({ orders: Array.isArray(data) ? data : [] }, 200, cors);
     }
 
-    if (request.method !== "POST") {
-      return json({ error: "Use GET to view order history or POST to place an order." }, 405, cors);
-    }
-
+    if (request.method !== "POST") return json({ error: "Use GET to view order history or POST to place a dine-in order." }, 405, cors);
     const body = await request.json().catch(() => null);
-    if (!body || typeof body !== "object" || Array.isArray(body)) {
-      return json({ error: "The request was not valid JSON." }, 400, cors);
-    }
-
-    if (body.action === "verify_payment") {
-      return json({ error: "Online payment transactions are not enabled on this website." }, 410, cors);
-    }
-
-    // This mobile ordering release accepts Cash on Delivery only.
-    // Online methods remain unavailable until a payment provider is integrated.
-    if (body.paymentMethod !== "cod") {
-      return json({ error: "Online payments are coming soon. Choose Cash on Delivery to place this order." }, 410, cors);
-    }
+    if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "The request was not valid JSON." }, 400, cors);
+    if (body.action === "verify_payment") return json({ error: "Online payment transactions are not enabled. Please pay at the reception counter." }, 410, cors);
+    if (body.orderType !== "dine_in") return json({ error: "This menu accepts dine-in orders only. For home delivery, please call the restaurant." }, 400, cors);
+    if (body.paymentMethod !== "counter") return json({ error: "Please pay at the reception counter." }, 400, cors);
 
     const rawCustomer = body.customer && typeof body.customer === "object" ? body.customer : {};
     const customer = {
       name: String(rawCustomer.name || "").trim().slice(0, 100),
-      phone: String(rawCustomer.phone || "").trim().slice(0, 24),
-      address: String(rawCustomer.address || "").trim().slice(0, 800)
+      phone: String(rawCustomer.phone || "").trim().slice(0, 24)
     };
+    const tableNumber = String(body.tableNumber || "").trim();
     const phoneDigits = customer.phone.replace(/\D/g, "");
-    if (customer.name.length < 2 || phoneDigits.length < 10 || phoneDigits.length > 15 || customer.address.length < 10) {
-      return json({
-        error: "Enter your name, a valid 10 to 15 digit phone number and a complete delivery address."
-      }, 400, cors);
+    if (customer.name.length < 2 || phoneDigits.length < 10 || phoneDigits.length > 15) {
+      return json({ error: "Enter your name and a valid 10 to 15 digit phone number." }, 400, cors);
     }
+    if (tableNumber.length > 20) return json({ error: "Table number must be 20 characters or fewer." }, 400, cors);
 
     const requestedItems = Array.isArray(body.items) ? body.items.slice(0, 40) : [];
     const items = requestedItems.map((item: Record<string, unknown>) => ({
@@ -141,44 +110,37 @@ Deno.serve(async (request: Request) => {
       Number.isSafeInteger(item.id) && item.id > 0 &&
       Number.isSafeInteger(item.quantity) && item.quantity >= 1 && item.quantity <= 20
     );
-
     if (!items.length || items.length !== requestedItems.length) {
       return json({ error: "Your bag is empty or contains an invalid item. Refresh it and try again." }, 400, cors);
     }
 
-    const paymentMethod = "cod";
     const { data, error } = await supabase.rpc("create_customer_order", {
       p_user_id: userId,
       p_customer_name: customer.name,
       p_customer_phone: customer.phone,
-      p_delivery_address: customer.address,
-      p_payment_method: paymentMethod,
+      p_order_type: "dine_in",
+      p_table_number: tableNumber,
+      p_payment_method: "counter",
       p_items: items
     });
-
     if (error) {
-      console.error("Order creation failed:", error.code, error.message);
-      const safeMessage = error.code === "42501"
-        ? "Your account is not authorised to create this order."
-        : error.message || "The restaurant could not create this order. Please try again.";
-      return json({ error: safeMessage }, error.code === "42501" ? 403 : 400, cors);
+      console.error("Dine-in order creation failed:", error.code, error.message);
+      const message = error.code === "42501" ? "Your account is not authorised to create this order." : error.message || "The restaurant could not create this order. Please try again.";
+      return json({ error: message }, error.code === "42501" ? 403 : 400, cors);
     }
 
     const order = data && typeof data === "object" ? data : {};
-    if (!order.order_id || !Number.isSafeInteger(Number(order.total))) {
-      return json({ error: "The restaurant could not confirm this order. Please try again." }, 502, cors);
-    }
-
+    if (!order.order_id || !Number.isSafeInteger(Number(order.total))) return json({ error: "The restaurant could not confirm this order. Please try again." }, 502, cors);
     return json({
       success: true,
-      paymentMethod,
-      paymentStatus: paymentMethod === "cod" ? "cod_due" : "unpaid",
+      orderType: "dine_in",
+      paymentMethod: "counter",
+      paymentStatus: "unpaid",
       orderId: order.order_id,
+      tableNumber: order.table_number || null,
       total: Number(order.total),
       currency: "INR",
-      message: paymentMethod === "cod"
-        ? "Your order has been received. Pay in cash on delivery."
-        : "Your order has been received. No online payment was processed."
+      message: "Your dine-in order has been received. Please pay at the reception counter."
     }, 200, cors);
   } catch (error) {
     console.error("Restaurant orders function failed:", error instanceof Error ? error.message : String(error));

@@ -20,16 +20,38 @@ create table if not exists public.orders (
   subtotal integer not null check (subtotal >= 0),
   delivery_fee integer not null check (delivery_fee >= 0),
   total integer not null check (total >= 0),
-  payment_method text not null check (payment_method in ('razorpay','cod')),
-  payment_status text not null default 'pending'
-    check (payment_status in ('pending','paid','cod_due','failed','refunded')),
-  order_status text not null default 'awaiting_payment'
-    check (order_status in ('awaiting_payment','received','confirmed','preparing','out_for_delivery','delivered','cancelled')),
-  razorpay_order_id text unique,
-  razorpay_payment_id text unique,
+  payment_method text not null check (payment_method in ('online_ui','cod')),
+  payment_status text not null default 'unpaid'
+    check (payment_status in ('unpaid','cod_due')),
+  order_status text not null default 'received'
+    check (order_status in ('received','confirmed','preparing','out_for_delivery','delivered','cancelled')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- Migrate databases created from the earlier gateway-enabled draft.
+alter table public.orders drop constraint if exists orders_payment_method_check;
+alter table public.orders drop constraint if exists orders_payment_status_check;
+alter table public.orders drop constraint if exists orders_order_status_check;
+
+update public.orders
+set payment_method = 'online_ui'
+where payment_method = 'razorpay';
+
+update public.orders
+set payment_status = case when payment_method = 'cod' then 'cod_due' else 'unpaid' end,
+    order_status = 'received'
+where true;
+
+alter table public.orders
+  alter column payment_status set default 'unpaid',
+  alter column order_status set default 'received',
+  add constraint orders_payment_method_check check (payment_method in ('online_ui','cod')),
+  add constraint orders_payment_status_check check (payment_status in ('unpaid','cod_due')),
+  add constraint orders_order_status_check check (order_status in ('received','confirmed','preparing','out_for_delivery','delivered','cancelled'));
+
+alter table public.orders drop column if exists razorpay_order_id;
+alter table public.orders drop column if exists razorpay_payment_id;
 
 create table if not exists public.order_items (
   id uuid primary key default gen_random_uuid(),
@@ -96,7 +118,7 @@ begin
   if length(trim(coalesce(p_customer_name, ''))) < 2 then raise exception 'Enter your name'; end if;
   if length(regexp_replace(coalesce(p_customer_phone, ''), '[^0-9]', '', 'g')) < 10 then raise exception 'Enter a valid phone number'; end if;
   if length(trim(coalesce(p_delivery_address, ''))) < 10 then raise exception 'Enter a complete delivery address'; end if;
-  if p_payment_method not in ('razorpay','cod') then raise exception 'Unsupported payment method'; end if;
+  if p_payment_method not in ('online_ui','cod') then raise exception 'Unsupported payment method'; end if;
   if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) < 1 or jsonb_array_length(p_items) > 40 then
     raise exception 'Your bag is empty or contains too many items';
   end if;
@@ -107,8 +129,8 @@ begin
   ) values (
     v_order_id, p_user_id, trim(p_customer_name), trim(p_customer_phone), trim(p_delivery_address),
     0, 0, 0, p_payment_method,
-    case when p_payment_method = 'cod' then 'cod_due' else 'pending' end,
-    case when p_payment_method = 'cod' then 'received' else 'awaiting_payment' end
+    case when p_payment_method = 'cod' then 'cod_due' else 'unpaid' end,
+    'received'
   );
 
   for v_item in select value from jsonb_array_elements(p_items)

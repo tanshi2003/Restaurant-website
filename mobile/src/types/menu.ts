@@ -5,7 +5,7 @@ export type MenuDish = {
   cuisine: string;
   section: string;
   price: number;
-  diet: "veg" | "unknown";
+  diet: "veg" | "nonveg" | "unknown";
   description: string;
   image: string;
   tag: string;

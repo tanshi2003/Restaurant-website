@@ -330,8 +330,8 @@
 
   async function accountLoadOrders() {
     const list = document.getElementById("accountOrders");
-    if (!list || !accountClient || !accountUser || !apiUrl) {
-      if (list) list.innerHTML = '<div class="account-empty">Order history will appear here after online ordering is connected.</div>';
+    if (!list || !accountClient || !accountUser || !apiUrl || config.ordersApiEnabled !== true) {
+      if (list) list.innerHTML = '<div class="account-empty">Your profile is ready. Order history will appear here once the secure order service is configured.</div>';
       return;
     }
     const requestId = ++ordersRequest;
@@ -765,8 +765,8 @@
       message(checkoutMessage, "Your bag is empty. Add a dish before checkout.", true);
       return;
     }
-    if (!apiUrl) {
-      message(checkoutMessage, "The restaurant order API is not configured yet.", true);
+    if (!apiUrl || config.orderPlacementEnabled !== true) {
+      message(checkoutMessage, "Ordering is temporarily unavailable while the restaurant finishes its secure order-service setup. Your bag is still here.", true);
       return;
     }
 
@@ -776,6 +776,12 @@
       phone: String(form.get("phone") || "").trim(),
       address: String(form.get("address") || "").trim()
     };
+    const phoneDigits = customer.phone.replace(/\\D/g, "");
+    if (phoneDigits.length < 10 || phoneDigits.length > 15) {
+      message(checkoutMessage, "Enter a valid phone number with 10 to 15 digits.", true);
+      document.getElementById("checkoutPhone").focus();
+      return;
+    }
     const items = Object.entries(cart).map(([id, quantity]) => ({
       id: Number(id), quantity: Number(quantity)
     })).filter(item => Number.isSafeInteger(item.id) && item.quantity > 0);

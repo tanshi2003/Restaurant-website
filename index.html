@@ -70,6 +70,14 @@
 .category-option{border-radius:10px;transition:border-color .15s}
 .category-option:hover,.category-option:focus-visible{transform:none;box-shadow:none}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+
+.chat-suggestions{display:grid;gap:7px;margin:2px 0 8px 34px;max-width:88%}
+.chat-suggestion{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fffefa;border:1px solid #e9e3d8;border-radius:12px;padding:9px 11px;color:#252b22;font-size:11px}
+.chat-suggestion strong{display:block;font-size:11px}.chat-suggestion small{display:block;color:#74776b;margin-top:3px}
+.chat-suggestion button{flex:none;border:0;background:#315b42;color:#fff;border-radius:999px;padding:7px 11px;font-size:10px;font-weight:700}
+.chat-suggestion button:disabled{opacity:.5;cursor:not-allowed}
+.chat-footnote{padding:0 14px 10px;color:#8a897e;font-size:9px;line-height:1.45;background:#fffefa}
+
 </style>
 </head>
 <body>
@@ -109,14 +117,20 @@
 </div>
 <div class="drawerback" id="drawerBack"><aside class="drawer"><div class="drawertop"><h3>Your bag</h3><button class="iconbtn" id="closeCart">✕</button></div><div class="cartitems" id="cartItems"></div><div class="total"><div class="totalline"><span>Subtotal</span><b id="subtotal">₹0</b></div><div class="totalline"><span>Delivery</span><b id="delivery">₹0</b></div><div class="totalline" style="font-size:16px"><b>Total</b><b id="grandTotal">₹0</b></div><button class="primary checkout" id="checkoutBtn">Continue to checkout →</button></div></aside></div>
 <div class="modal" id="checkoutModal"><div class="modalbox"><div style="display:flex;justify-content:space-between"><div><div class="eyebrow">Almost there</div><h3>Your details</h3><p>This demo checkout creates an order summary. No payment is collected.</p></div><button class="iconbtn" id="closeCheckout">✕</button></div><form id="checkoutForm"><div class="formgrid"><div class="field"><label>Full name</label><input name="name" required placeholder="Your name"></div><div class="field"><label>Phone number</label><input name="phone" required type="tel" pattern="[0-9+ -]{8,15}" placeholder="+91"></div><div class="field full"><label>Delivery address</label><textarea name="address" required rows="2" placeholder="House, street, area, landmark"></textarea></div><div class="field full"><label>Payment method</label><select name="payment" id="paymentMethod"><option value="upi">UPI / QR payment</option><option value="cod">Cash on delivery</option></select></div><div class="field full" id="upiNote"><div style="background:#eef4ec;border:1px solid #dce8d7;border-radius:10px;padding:12px;font-size:11px;line-height:1.6;color:#315b42"><b>UPI selected</b><br>UPI is shown as a checkout option in this preview. Live payment requires the restaurant’s verified merchant UPI ID or a payment gateway. No money is collected in this demo.</div></div></div><button class="primary checkout" type="submit">Place demo order</button></form></div></div>
-<button class="chatfab" id="chatFab">✳ Ask our food guide</button><section class="chatbox" id="chatBox"><div class="chathead"><div><strong>Meet Olive 🌿</strong><small id="chatStatus">Connecting to Olive…</small></div><button id="closeChat" class="iconbtn" style="background:#ffffff25;color:white">✕</button></div><div class="chatmessages" id="chatMessages"><div class="bubble">Hey, I'm Olive 🌿 Your AI food guide. Ask me about dishes, ingredients, flavours, cuisines, veg options or what to order.</div></div><div class="quick"><button data-q="What are your best Indian dishes?">Indian favourites 🇮🇳</button><button data-q="Suggest vegetarian food under ₹300">Veg under ₹300 🥬</button><button data-q="Explain the sushi options">Sushi guide 🍣</button><button data-q="I want something spicy and filling">Spicy & filling 🌶️</button></div><form class="chatinput" id="chatForm"><input id="chatInput" placeholder="Tell me what you fancy…" autocomplete="off"><button aria-label="Send">↑</button></form></section><div class="toast" id="toast"></div>
+<button class="chatfab" id="chatFab">✳ Ask our food guide</button><section class="chatbox" id="chatBox"><div class="chathead"><div><strong>Meet Olive 🌿</strong><small id="chatStatus">Connecting to Olive…</small></div><button id="closeChat" class="iconbtn" style="background:#ffffff25;color:white">✕</button></div><div class="chatmessages" id="chatMessages"><div class="bubble">Hey, I’m Olive 🌿 I can find dishes even when the spelling is a little wild, explain the menu, add items to your bag and update quantities. Tell me what you’d like!</div></div><div class="quick"><button data-q="Add 1 Butter Chicken">Add Butter Chicken 🍛</button><button data-q="Show vegetarian dishes under ₹300">Veg under ₹300 🥬</button><button data-q="Show my bag">My bag 🛍️</button><button data-q="I want something spicy and filling">Spicy & filling 🌶️</button></div><div class="chat-footnote">Olive can update your bag in this browser. Checkout is still a preview until a live order and payment service are connected.</div><form class="chatinput" id="chatForm"><input id="chatInput" placeholder="Tell me what you fancy…" autocomplete="off"><button aria-label="Send">↑</button></form></section><div class="toast" id="toast"></div>
 <script src="menu-data.js"></script>
 <script>
 const CHAT_API_URL = window.RESTAURANT_CHAT_ENDPOINT ||
   "https://restaurant-website-psi-umber.vercel.app/api/chat";
 
 const dishes = window.MENU_ITEMS || [];
-let cart={};let activeCat="All",activeDiet="all",searchQuery="",visibleCount=24;
+const CART_STORAGE_KEY="saffronStoneCartV3";
+function loadStoredCart(){try{const raw=JSON.parse(localStorage.getItem(CART_STORAGE_KEY)||"{}"),clean={};for(const[id,q]of Object.entries(raw)){const dish=dishes.find(d=>String(d.id)===String(id)),qty=Math.max(0,Math.min(30,Math.floor(Number(q)||0)));if(dish&&dish.imageStatus==="ready"&&dish.available!==false&&qty)clean[dish.id]=qty}return clean}catch{return{}}}
+let cart=loadStoredCart();let activeCat="All",activeDiet="all",searchQuery="",visibleCount=24;
+function saveStoredCart(){try{localStorage.setItem(CART_STORAGE_KEY,JSON.stringify(cart))}catch{}}
+function getDishById(id){return dishes.find(d=>String(d.id)===String(id)&&d.imageStatus==="ready"&&d.available!==false)}
+function addDishToCart(id,quantity=1){const dish=getDishById(id),qty=Math.max(1,Math.min(20,Math.floor(Number(quantity)||1)));if(!dish){toast("That item is not currently available in the menu.");return false}cart[dish.id]=(cart[dish.id]||0)+qty;saveStoredCart();updateCart();toast("Added "+qty+" × "+dish.name+" to your bag ✨");return true}
+function setDishQuantity(id,quantity){const dish=getDishById(id);if(!dish)return false;const qty=Math.max(0,Math.min(30,Math.floor(Number(quantity)||0)));if(qty)cart[dish.id]=qty;else delete cart[dish.id];saveStoredCart();updateCart();return true}
 const rupee=n=>"₹"+n.toLocaleString("en-IN");
 function escapeHtml(value){return String(value??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;')}
 const categoryModal=document.getElementById("categoryModal");
@@ -157,13 +171,22 @@ function renderMenu(){
  document.getElementById('menuGrid').innerHTML=visible.map(d=>'<article class="dish reveal visible"><div class="dishimg"><img loading="lazy" decoding="async" src="'+escapeHtml(d.img)+'" data-fallback="assets/dishes/image-pending.svg" onerror="this.onerror=null;this.src=this.dataset.fallback" alt="'+escapeHtml(d.name)+'"><span class="tag">'+escapeHtml(d.tag||'Menu favourite')+'</span>'+photoCreditMarkup(d)+'</div><div class="dishbody"><div class="dishline"><h3>'+escapeHtml(d.name)+'</h3><span class="price">'+rupee(d.price)+'</span></div><p>'+escapeHtml(d.desc||'A freshly prepared favourite from our kitchen.')+'</p><div class="dishfoot"><span class="diet-label '+(d.diet==='nonveg'?'nonveg':d.diet==='unknown'?'unknown':'')+'">'+(d.diet==='nonveg'?'Non-veg':d.diet==='unknown'?'Check with kitchen':'Veg')+'</span><button class="add" data-add="'+d.id+'" aria-label="Add '+escapeHtml(d.name)+'">+</button></div><span class="dish-section">'+escapeHtml(d.subcategory||d.section||d.cat)+'</span></div></article>').join('');
  const more=document.getElementById('loadMore');more.hidden=visible.length>=items.length;more.textContent='Show more dishes ('+Math.max(0,items.length-visible.length)+' left) ↓';
 }
-function updateCart(){let rows=Object.entries(cart).filter(([,q])=>q>0);let count=rows.reduce((s,[,q])=>s+q,0);let subtotal=rows.reduce((s,[id,q])=>s+dishes.find(d=>d.id==id).price*q,0);let fee=count? (subtotal>=799?0:35):0;document.getElementById("cartCount").textContent=count;document.getElementById("subtotal").textContent=rupee(subtotal);document.getElementById("delivery").textContent=fee?rupee(fee):count?"FREE":"₹0";document.getElementById("grandTotal").textContent=rupee(subtotal+fee);document.getElementById("cartItems").innerHTML=rows.length?rows.map(([id,q])=>{let d=dishes.find(x=>x.id==id);return '<div class="cartrow"><div><b>'+d.name+'</b><small>'+rupee(d.price)+' each</small></div><div class="qty"><button data-dec="'+id+'">−</button><b>'+q+'</b><button data-inc="'+id+'">+</button></div></div>'}).join(""):'<div class="empty">Your bag is waiting for something lovely. Add a dish to get started.</div>';document.getElementById("checkoutBtn").disabled=!count;document.getElementById("checkoutBtn").style.opacity=count?1:.5}
+function updateCart(){
+ const rows=Object.entries(cart).map(([id,q])=>({dish:getDishById(id),id,quantity:Number(q)||0})).filter(x=>x.dish&&x.quantity>0);
+ const count=rows.reduce((s,x)=>s+x.quantity,0),subtotal=rows.reduce((s,x)=>s+x.dish.price*x.quantity,0),fee=count?(subtotal>=799?0:35):0;
+ document.getElementById("cartCount").textContent=count;
+ document.getElementById("subtotal").textContent=rupee(subtotal);
+ document.getElementById("delivery").textContent=fee?rupee(fee):count?"FREE":"₹0";
+ document.getElementById("grandTotal").textContent=rupee(subtotal+fee);
+ document.getElementById("cartItems").innerHTML=rows.length?rows.map(({dish,id,quantity})=>'<div class="cartrow"><div><b>'+escapeHtml(dish.name)+'</b><small>'+rupee(dish.price)+' each</small></div><div class="qty"><button data-dec="'+id+'">−</button><b>'+quantity+'</b><button data-inc="'+id+'">+</button></div></div>').join(""):'<div class="empty">Your bag is waiting for something lovely. Add a dish to get started.</div>';
+ document.getElementById("checkoutBtn").disabled=!count;document.getElementById("checkoutBtn").style.opacity=count?1:.5;
+}
 function toast(msg){let t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2300)}
 document.addEventListener("click",e=>{
  let a=e.target.closest("[data-add]"),inc=e.target.closest("[data-inc]"),dec=e.target.closest("[data-dec]"),cat=e.target.closest("[data-cat]"),diet=e.target.closest("[data-diet]");
- if(a){let id=a.dataset.add;cart[id]=(cart[id]||0)+1;updateCart();toast("Added to your bag ✨")}
- if(inc){cart[inc.dataset.inc]++;updateCart()}
- if(dec){cart[dec.dataset.dec]--;if(!cart[dec.dataset.dec])delete cart[dec.dataset.dec];updateCart()}
+ if(a){addDishToCart(a.dataset.add,1)}
+ if(inc){const id=inc.dataset.inc;setDishQuantity(id,(cart[id]||0)+1)}
+ if(dec){const id=dec.dataset.dec;setDishQuantity(id,(cart[id]||0)-1)}
  if(cat){activeCat=cat.dataset.cat;visibleCount=24;renderMenu()}
  if(diet){activeDiet=diet.dataset.diet;visibleCount=24;renderMenu()}
 });
@@ -196,14 +219,29 @@ document.getElementById("chatFab").onclick=()=>chat.classList.contains("open")?c
 document.getElementById("closeChat").onclick=closeOlive;
 if(chatStatus)chatStatus.addEventListener("click",()=>checkOliveHealth(true));
 function bubble(txt,who){let el=document.createElement("div");el.className="bubble "+(who||"");el.textContent=txt;msgs.appendChild(el);msgs.scrollTop=msgs.scrollHeight;return el}
-function menuContextFor(question){
- const recent=chatHistory.slice(-5).map(m=>m.text).join(" ")+" "+question;
- const terms=(recent.toLowerCase().match(/[a-z0-9]+/g)||[]).filter(w=>w.length>2&& !["the","and","for","with","what","which","that","this","you","can","are","have","from","want","some","please","tell","about","more"].includes(w));
- const available=dishes.filter(d=>d.imageStatus!=="no-match");
- const scored=available.map(d=>{const hay=(d.name+" "+d.cat+" "+d.section+" "+d.subcategory+" "+d.keywords).toLowerCase();let score=0;for(const term of terms){if(hay.includes(term))score+=term.length>4?3:1}if(/\b(non.?veg|chicken|fish|seafood|prawn|egg)\b/i.test(recent)&&d.diet==="nonveg")score+=2;if(/\b(veg|vegetarian|vegan)\b/i.test(recent)&&d.diet==="veg")score+=2;return {d,score}}).sort((a,b)=>b.score-a.score);
- let chosen=scored.filter(x=>x.score>0).slice(0,30).map(x=>x.d);
- if(chosen.length<12){const seenGroups=new Set(chosen.map(d=>d.cat));for(const d of available){if(chosen.length>=24)break;if(!chosen.some(x=>x.id===d.id)&&(!seenGroups.has(d.cat)||chosen.length<12)){chosen.push(d);seenGroups.add(d.cat)}}}
- return chosen.slice(0,30).map(d=>({name:d.name,category:d.cat,section:d.section,subcategory:d.subcategory,price:d.price,diet:d.diet,description:d.desc}));
+function getOliveCatalog(){return dishes.filter(d=>d.imageStatus==="ready"&&d.available!==false).map(d=>({id:d.id,name:d.name,cat:d.cat,cuisine:d.cuisine,section:d.section,subcategory:d.subcategory,price:d.price,diet:d.diet,desc:d.desc||"",keywords:d.keywords||"",available:true,imageStatus:d.imageStatus}))}
+function getCurrentBag(){return Object.entries(cart).map(([id,quantity])=>({id:Number(id),quantity:Number(quantity)})).filter(x=>x.quantity>0)}
+function openCartFromOlive(){back.classList.add("open");updateCart()}
+function applyOliveActions(actions){
+ const failed=[];
+ for(const action of Array.isArray(actions)?actions:[]){
+  if(action.type==="add_to_cart"){for(const item of action.items||[])if(!addDishToCart(item.id,item.quantity))failed.push(item.name||"an item")}
+  else if(action.type==="set_cart_quantity"){for(const item of action.items||[])if(!setDishQuantity(item.id,item.quantity))failed.push(item.name||"an item")}
+  else if(action.type==="remove_from_cart"){for(const id of action.dishIds||[]){delete cart[id]}saveStoredCart();updateCart();toast("Your bag has been updated.")}
+  else if(action.type==="show_cart")openCartFromOlive();
+  else if(action.type==="open_checkout"){openCartFromOlive();if(Object.keys(cart).length)document.getElementById("checkoutModal").classList.add("open");else toast("Your bag is empty. Add a dish first.")}
+  else if(action.type==="handoff"){
+   if(action.kind==="booking"){const d=action.details||{};bubble("Booking details discussed: "+[d.date,d.time,d.partySize?d.partySize+" guests":"",d.customerName,d.phone].filter(Boolean).join(" · ")+". This website cannot submit or confirm bookings yet. Please contact the restaurant team directly to confirm.","error")}
+   else bubble("This needs a restaurant team member. Live staff messaging is not connected yet, so I have not sent your details or marked this as resolved. Please use the restaurant's Find Us section to contact the team.","error");
+  }
+ }
+ if(failed.length)bubble("I couldn't add these because they are unavailable: "+failed.join(", ")+". Choose one of the available menu suggestions instead.","error");
+}
+function renderOliveSuggestions(items){
+ const list=(items||[]).filter(x=>getDishById(x.id)).slice(0,6);if(!list.length)return;
+ const wrap=document.createElement("div");wrap.className="chat-suggestions";
+ for(const item of list){const row=document.createElement("div");row.className="chat-suggestion";const info=document.createElement("div"),title=document.createElement("strong"),meta=document.createElement("small"),button=document.createElement("button");title.textContent=item.name;meta.textContent=(item.diet==="nonveg"?"Non-veg":item.diet==="unknown"?"Check with kitchen":"Veg")+" · "+rupee(Number(item.price)||0);button.type="button";button.textContent="Add +";button.addEventListener("click",()=>addDishToCart(item.id,1));info.append(title,meta);row.append(info,button);wrap.appendChild(row)}
+ msgs.appendChild(wrap);msgs.scrollTop=msgs.scrollHeight;
 }
 function friendlyOliveError(status,data,error){
  const code=data&&data.code;
@@ -228,11 +266,11 @@ async function sendChat(text){
  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),35000);
  try{
   const pendingHistory=[...chatHistory,{role:"user",text:message}].slice(-10);
-  const response=await fetch(CHAT_API_URL,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({history:pendingHistory,menuContext:menuContextFor(message)}),signal:controller.signal});
+  const response=await fetch(CHAT_API_URL,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({history:pendingHistory,catalog:getOliveCatalog(),currentCart:getCurrentBag()}),signal:controller.signal});
   const data=await response.json().catch(()=>({error:"Olive returned an unreadable response."}));
   if(!response.ok){const error=new Error(data.error||"Olive returned HTTP "+response.status);error.status=response.status;error.payload=data;throw error;}
   const reply=String(data.reply||"I couldn’t put together an answer just yet. Try asking about a dish or cuisine.").slice(0,1800);
-  typing.remove();bubble(reply,"assistant");
+  typing.remove();applyOliveActions(data.actions||[]);bubble(reply,"assistant");renderOliveSuggestions(data.suggestions||[]);
   chatHistory.push({role:"user",text:message},{role:"model",text:reply});
   setChatStatus("AI food guide · online","online");chatHealthChecked=true;
  }catch(error){

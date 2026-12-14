@@ -1,260 +1,138 @@
-const ALLOWED_ORIGINS = new Set([
-  "https://tanshi2003.github.io"
-]);
-
-const rateBuckets = new Map();
-
-function json(payload, status = 200, headers = {}) {
-  return new Response(JSON.stringify(payload), {
-    status,
-    headers: {
-      "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "no-store",
-      ...headers
-    }
-  });
+const ALLOWED_ORIGINS=new Set(["https://tanshi2003.github.io"]);
+const MAX_CATALOG=1200,MAX_HISTORY=12,MAX_MESSAGE=1400,MODEL_DEFAULT="gemini-3.5-flash-lite";
+const rateBuckets=new Map();
+function json(payload,status=200,headers={}){return new Response(JSON.stringify(payload),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store",...headers}})}
+function corsHeaders(origin){if(!origin)return{};const local=/^http:\/\/localhost(?::\d+)?$/i.test(origin),vercel=/^https:\/\/[a-z0-9.-]+\.vercel\.app$/i.test(origin);if(!ALLOWED_ORIGINS.has(origin)&&!local&&!vercel)return null;return{"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type, Accept","Access-Control-Max-Age":"86400","Vary":"Origin"}}
+function modelName(){const v=String(process.env.GEMINI_MODEL||MODEL_DEFAULT).trim();return/^[a-zA-Z0-9._-]{3,100}$/.test(v)?v:MODEL_DEFAULT}
+function normalise(v){return String(v||"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/&/g," and ").replace(/[^a-z0-9]+/g," ").trim().replace(/\s+/g," ")}
+const STOP=new Set(["a","an","the","i","me","my","we","us","you","your","please","pls","plz","can","could","would","will","want","wanna","like","love","get","give","bring","make","put","add","order","include","send","need","have","having","some","any","of","for","to","in","into","on","from","with","and","or","also","cart","bag","menu","dish","dishes","food","item","items","it","this","that","one","two","three","four","five","six","seven","eight","nine","ten","single","double","portion","under","below","less","than","rupees","rs"]);
+function editDistance(a,b){const d=Array.from({length:a.length+1},()=>new Array(b.length+1).fill(0));for(let i=0;i<=a.length;i++)d[i][0]=i;for(let j=0;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++){const c=a[i-1]===b[j-1]?0:1;d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+c);if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1)}return d[a.length][b.length]}
+function tokenSimilarity(a,b){if(a===b)return 1;if(!a||!b)return 0;if(a.length>=4&&b.startsWith(a))return .91;if(b.length>=4&&a.startsWith(b))return .88;if(Math.min(a.length,b.length)<3)return 0;return Math.max(0,1-editDistance(a,b)/Math.max(a.length,b.length))}
+function queryTokens(s){return normalise(s).split(" ").filter(t=>t.length>1&&!STOP.has(t)&&!/^\d+$/.test(t))}
+function splitMentions(s){return String(s||"").split(/[,;\n]|\bplus\b|\band\b/i).map(x=>x.trim()).filter(Boolean).slice(0,8)}
+function rankCandidates(query,catalog){
+ const q=queryTokens(query);if(!q.length)return[];
+ const out=[];
+ for(const d of catalog){
+  const names=normalise(d.name).split(" ").filter(Boolean),extra=normalise((d.keywords||"")+" "+(d.aliases||"")).split(" ").filter(Boolean);
+  let total=0,covered=0;
+  for(const term of q){let best=0;for(const token of names)best=Math.max(best,tokenSimilarity(term,token));for(const token of extra)best=Math.max(best,tokenSimilarity(term,token)*.92);if(best>=.55)covered++;total+=best}
+  const coverage=covered/q.length,average=total/q.length,exact=normalise(d.name).includes(normalise(query));
+  const score=exact?1:average*(.72+.28*coverage);
+  if(score>=.48&&coverage>=.5)out.push({...d,matchScore:Number(score.toFixed(3))});
+ }
+ return out.sort((a,b)=>b.matchScore-a.matchScore||String(a.name).localeCompare(String(b.name))).slice(0,10);
 }
-
-function corsHeaders(origin) {
-  if (!origin) return {};
-  const local = /^http:\/\/localhost(?::\d+)?$/i.test(origin);
-  const vercel = /^https:\/\/[a-z0-9.-]+\.vercel\.app$/i.test(origin);
-  if (!ALLOWED_ORIGINS.has(origin) && !local && !vercel) return null;
-  return {
-    "Access-Control-Allow-Origin": origin,
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Accept",
-    "Access-Control-Max-Age": "86400",
-    "Vary": "Origin"
-  };
+function filtersFor(text){const t=normalise(text),f={diet:null,maxPrice:null,category:null,spicy:false};if(/\b(vegan|vegetarian|veg)\b/.test(t))f.diet="veg";else if(/\b(non veg|nonveg|chicken|mutton|fish|seafood)\b/.test(t))f.diet="nonveg";const m=String(text||"").match(/(?:under|below|less than|within|budget(?: of)?|upto|up to)\s*(?:₹|rs\.?\s*)?(\d{2,5})/i);if(m)f.maxPrice=Number(m[1]);const cats=["indian","chinese","asian","italian","sushi","japanese","korean","thai","mexican","cafe","dessert","coffee","seafood"];f.category=cats.find(x=>t.includes(x))||null;f.spicy=/\b(spicy|hot|fiery|chilli|chili|schezwan|peri peri)\b/.test(t);return f}
+function retrieve(message,catalog,history){
+ const groups=[];for(const mention of splitMentions(message)){const matches=rankCandidates(mention,catalog);if(matches.length)groups.push({mention,matches:matches.slice(0,6)})}
+ const chosen=new Map();for(const g of groups)for(const d of g.matches){const old=chosen.get(d.id);if(!old||d.matchScore>old.matchScore)chosen.set(d.id,d)}
+ const filters=filtersFor(message);
+ const filtered=catalog.filter(d=>{if(filters.diet&&d.diet!==filters.diet)return false;if(filters.maxPrice!==null&&Number(d.price)>filters.maxPrice)return false;if(filters.category&&!normalise(d.cat+" "+d.cuisine+" "+d.section).includes(filters.category))return false;if(filters.spicy&&!/spicy|chilli|chili|hot|schezwan|peri peri/i.test(d.name+" "+d.desc+" "+d.keywords))return false;return true}).sort((a,b)=>Number(a.price)-Number(b.price)).slice(0,24);
+ for(const d of filtered)if(!chosen.has(d.id))chosen.set(d.id,{...d,matchScore:.51});
+ if(!chosen.size)for(const d of catalog.slice(0,18))chosen.set(d.id,{...d,matchScore:.4});
+ const items=[...chosen.values()].slice(0,36).map(d=>({id:d.id,name:d.name,category:d.cat,section:d.section,subcategory:d.subcategory,price:d.price,diet:d.diet,description:d.desc||"",available:d.available!==false,matchScore:d.matchScore}));
+ return{items,groups:groups.map(g=>({mention:g.mention,matches:g.matches.map(d=>({id:d.id,name:d.name,price:d.price,diet:d.diet,score:d.matchScore}))}))};
 }
-
-function readModel() {
-  const value = String(process.env.GEMINI_MODEL || "gemini-3.5-flash-lite").trim();
-  return /^[a-zA-Z0-9._-]{3,100}$/.test(value) ? value : "gemini-3.5-flash-lite";
+function cleanCatalog(raw){if(!Array.isArray(raw))return[];return raw.slice(0,MAX_CATALOG).map(d=>({id:Number(d?.id),name:String(d?.name||"").slice(0,100),cat:String(d?.cat||d?.category||"").slice(0,50),cuisine:String(d?.cuisine||"").slice(0,50),section:String(d?.section||"").slice(0,70),subcategory:String(d?.subcategory||"").slice(0,60),price:Number.isFinite(Number(d?.price))?Number(d.price):null,diet:["veg","nonveg","unknown"].includes(d?.diet)?d.diet:"unknown",desc:String(d?.desc||d?.description||"").slice(0,180),keywords:String(d?.keywords||"").slice(0,180),aliases:String(d?.aliases||"").slice(0,120),available:d?.available!==false&&d?.imageStatus!=="no-match",imageStatus:String(d?.imageStatus||"ready")})).filter(d=>Number.isInteger(d.id)&&d.name&&d.available&&d.imageStatus==="ready")}
+function cleanHistory(raw){if(!Array.isArray(raw))return[];const out=[];let prev=null;for(const x of raw.slice(-MAX_HISTORY)){if(!x||!["user","model"].includes(x.role)||typeof x.text!=="string")continue;const text=x.text.trim().slice(0,MAX_MESSAGE);if(!text||x.role===prev)continue;out.push({role:x.role,parts:[{text}]});prev=x.role}while(out.length&&out[0].role==="model")out.shift();return out}
+function cleanCart(raw,catalog){if(!Array.isArray(raw))return[];const map=new Map(catalog.map(d=>[d.id,d]));return raw.slice(0,80).map(x=>{const id=Number(x?.id),quantity=Math.max(0,Math.min(30,Math.floor(Number(x?.quantity)||0))),d=map.get(id);return d&&quantity?{id,name:d.name,quantity,price:d.price}:null}).filter(Boolean)}
+const TOOLS=[
+ {name:"add_items_to_cart",description:"Add one or more exact menu items to the customer's bag. Use only IDs from MENU MATCHES. Use for explicit add/order/get/I want/can I have requests, including misspellings. If there are several plausible variants, ask which one and do not add.",parameters:{type:"OBJECT",properties:{items:{type:"ARRAY",items:{type:"OBJECT",properties:{dish_id:{type:"INTEGER"},quantity:{type:"INTEGER"}},required:["dish_id","quantity"]}}},required:["items"]}},
+ {name:"set_cart_quantity",description:"Set the quantity of items already in CURRENT BAG. Set zero to remove an item.",parameters:{type:"OBJECT",properties:{items:{type:"ARRAY",items:{type:"OBJECT",properties:{dish_id:{type:"INTEGER"},quantity:{type:"INTEGER"}},required:["dish_id","quantity"]}}},required:["items"]}},
+ {name:"remove_cart_items",description:"Remove items from CURRENT BAG using their IDs.",parameters:{type:"OBJECT",properties:{dish_ids:{type:"ARRAY",items:{type:"INTEGER"}}},required:["dish_ids"]}},
+ {name:"show_cart",description:"Open and show the current customer bag.",parameters:{type:"OBJECT",properties:{}}},
+ {name:"open_checkout",description:"Open the existing checkout form when the customer asks to check out. Never claim order placement or payment.",parameters:{type:"OBJECT",properties:{}}},
+ {name:"request_table_booking",description:"Use for table booking requests. The current site has no live booking provider; do not say booking is sent or confirmed.",parameters:{type:"OBJECT",properties:{date:{type:"STRING"},time:{type:"STRING"},party_size:{type:"INTEGER"},customer_name:{type:"STRING"},phone:{type:"STRING"},notes:{type:"STRING"}},required:["date","time","party_size"]}},
+ {name:"request_staff_handoff",description:"Escalate complaints, refunds, allergies, food safety, accessibility or explicit requests for a human. Do not claim staff were notified.",parameters:{type:"OBJECT",properties:{reason:{type:"STRING"},summary:{type:"STRING"}},required:["reason","summary"]}}
+];
+function validateCalls(parts,catalog,retrieval,cart){
+ const menu=new Map(catalog.map(d=>[d.id,d])),bag=new Map(cart.map(d=>[d.id,d])),candidate=new Map(retrieval.items.map(d=>[d.id,d]));
+ const actions=[];
+ for(const p of parts||[]){const call=p?.functionCall;if(!call?.name)continue;const a=call.args||{};
+  if(call.name==="add_items_to_cart"){const items=[];for(const x of Array.isArray(a.items)?a.items.slice(0,12):[]){const id=Number(x?.dish_id),d=menu.get(id),match=candidate.get(id),quantity=Math.max(1,Math.min(20,Math.floor(Number(x?.quantity)||1)));if(d&&match&&d.available&&d.imageStatus==="ready")items.push({id,name:d.name,quantity,price:d.price})}if(items.length)actions.push({type:"add_to_cart",items})}
+  else if(call.name==="set_cart_quantity"){const items=[];for(const x of Array.isArray(a.items)?a.items.slice(0,12):[]){const id=Number(x?.dish_id),quantity=Math.max(0,Math.min(30,Math.floor(Number(x?.quantity)||0)));if(bag.has(id))items.push({id,name:bag.get(id).name,quantity})}if(items.length)actions.push({type:"set_cart_quantity",items})}
+  else if(call.name==="remove_cart_items"){const ids=(Array.isArray(a.dish_ids)?a.dish_ids:[]).map(Number).filter(id=>bag.has(id)).slice(0,12);if(ids.length)actions.push({type:"remove_from_cart",dishIds:ids})}
+  else if(call.name==="show_cart")actions.push({type:"show_cart"});
+  else if(call.name==="open_checkout")actions.push({type:cart.length?"open_checkout":"show_cart"});
+  else if(call.name==="request_table_booking")actions.push({type:"handoff",kind:"booking",details:{date:String(a.date||"").slice(0,80),time:String(a.time||"").slice(0,60),partySize:Math.max(1,Math.min(30,Number(a.party_size)||1)),customerName:String(a.customer_name||"").slice(0,100),phone:String(a.phone||"").slice(0,40),notes:String(a.notes||"").slice(0,400)}});
+  else if(call.name==="request_staff_handoff")actions.push({type:"handoff",kind:"staff",reason:String(a.reason||"Support needed").slice(0,120),summary:String(a.summary||"").slice(0,500)});
+ }
+ return actions;
 }
-
-function buildMenuContext(rawMenu) {
-  if (!Array.isArray(rawMenu)) return [];
-  return rawMenu.slice(0, 30).map((dish) => ({
-    name: String(dish?.name || "").slice(0, 100),
-    category: String(dish?.category || "").slice(0, 60),
-    section: String(dish?.section || "").slice(0, 80),
-    subcategory: String(dish?.subcategory || "").slice(0, 60),
-    price: Number.isFinite(Number(dish?.price)) ? Number(dish.price) : null,
-    diet: dish?.diet === "nonveg"
-      ? "Non-veg"
-      : dish?.diet === "unknown"
-        ? "Check with kitchen"
-        : "Veg",
-    description: String(dish?.description || "").slice(0, 200)
-  })).filter((dish) => dish.name);
+function promptFor(retrieval,cart){
+ return[
+ "You are Olive, the customer-support and ordering assistant for Saffron & Stone.",
+ "Act like a real website ordering agent, not a generic chatbot. Understand typos, misspellings, casual requests, Indian English, quantities and follow-up references.",
+ "The MENU MATCHES are the retrieved source of truth for available menu items, names, prices and dietary labels. Never invent dishes, prices, ingredients, stock or order status.",
+ "If spelling is wrong but one menu item is clearly the strongest match, use the canonical menu item ID. For example, 'buter chiken' means 'Butter Chicken'.",
+ "When a customer clearly wants a dish added (add/order/get/bring/I want/can I have), call add_items_to_cart and respect quantities. For multiple requested dishes, add each exact match.",
+ "If several similar dishes match an ambiguous phrase such as 'burger', ask the customer to choose. Never silently substitute or add a random item.",
+ "Recommendations are not orders. Do not add suggested dishes unless the customer asked you to add/order them.",
+ "Use set_cart_quantity, remove_cart_items and show_cart to operate on the current bag. Use open_checkout only when asked. Browser code applies validated actions.",
+ "Use request_table_booking for booking requests and request_staff_handoff for complaints, refunds, allergies/safety issues or explicit human requests. State clearly that these are not sent or confirmed because no live booking/staff integration is configured.",
+ "Never guess about allergens, cross-contamination, halal/Jain status or medical/food safety. Escalate to staff.",
+ "Keep responses concise, warm and helpful. Mention prices only from MENU MATCHES and format them as ₹.",
+ "",
+ "MENU MATCHES:",JSON.stringify(retrieval.items),
+ "MATCH GROUPS:",JSON.stringify(retrieval.groups),
+ "CURRENT BAG:",JSON.stringify(cart)
+ ].join("\n")
 }
-
-function buildHistory(rawHistory) {
-  if (!Array.isArray(rawHistory)) return [];
-  const history = [];
-  let previousRole = null;
-
-  for (const item of rawHistory.slice(-10)) {
-    if (!item || (item.role !== "user" && item.role !== "model") || typeof item.text !== "string") continue;
-    const text = item.text.trim().slice(0, 1200);
-    if (!text || item.role === previousRole) continue;
-    history.push({ role: item.role, parts: [{ text }] });
-    previousRole = item.role;
+function fallbackReply(actions,cart){
+ if(actions.some(x=>x.type==="add_to_cart"))return"Added "+actions.filter(x=>x.type==="add_to_cart").flatMap(x=>x.items).map(x=>x.quantity+" × "+x.name).join(", ")+" to your bag. Want me to show it?";
+ if(actions.some(x=>x.type==="set_cart_quantity"))return"Your bag quantities are updated.";
+ if(actions.some(x=>x.type==="remove_from_cart"))return"Done, I've removed that from your bag.";
+ if(actions.some(x=>x.type==="show_cart"))return cart.length?"Here's your bag: "+cart.map(x=>x.quantity+" × "+x.name).join(", ")+".":"Your bag is empty. Tell me what you'd like and I'll add it.";
+ if(actions.some(x=>x.type==="open_checkout"))return"I've opened the checkout form. This preview does not submit a real order yet.";
+ if(actions.some(x=>x.type==="handoff"))return"This needs the restaurant team. Live staff messaging and table booking aren't connected, so I haven't sent or confirmed a request.";
+ return"I can find dishes, explain the menu and manage your bag. What would you like?";
+}
+export default{
+ async fetch(request){
+  const origin=request.headers.get("origin")||"",cors=corsHeaders(origin);
+  if(cors===null)return json({code:"ORIGIN_NOT_ALLOWED",error:"This website is not allowed to use Olive."},403);
+  if(request.method==="OPTIONS")return new Response(null,{status:204,headers:cors||{}});
+  if(request.method==="GET"){
+   const configured=Boolean(String(process.env.GEMINI_API_KEY||"").trim());
+   return json({service:"Olive AI ordering assistant",status:configured?"online":"needs_configuration",configured,provider:"Google Gemini",model:modelName(),tools:["add_items_to_cart","set_cart_quantity","remove_cart_items","show_cart","open_checkout","request_table_booking","request_staff_handoff"],persistentOrderDatabase:false,staffHandoffConfigured:Boolean(process.env.SUPPORT_WEBHOOK_URL),bookingProviderConfigured:Boolean(process.env.BOOKING_WEBHOOK_URL)},200,cors||{});
   }
-
-  while (history.length && history[0].role === "model") history.shift();
-  return history;
-}
-
-const SYSTEM_PROMPT = [
-  "You are Olive, the friendly AI food guide for Saffron & Stone, a multi-cuisine restaurant and premium cafe.",
-  "Help guests understand dishes, common ingredients, flavours, cuisine styles, dietary labels and decide what to order.",
-  "Be conversational and remember the conversation history. Ask one short follow-up question when useful.",
-  "The supplied MENU CONTEXT is the only source of truth for this restaurant's listed dish names, prices, categories and dietary labels. Never invent restaurant dishes, prices, availability or dietary claims.",
-  "You may explain what a dish traditionally is and what it usually tastes like using general culinary knowledge. Mention that exact restaurant preparation can vary.",
-  "If dietary status says Check with kitchen, do not label it vegetarian or non-vegetarian. Advise the guest to confirm with restaurant staff.",
-  "Never guess about allergens, cross-contamination, Jain suitability, halal status or exact preparation. Ask the guest to confirm these with the kitchen.",
-  "Recommend up to three dishes from the supplied menu. Include listed prices and dietary labels where useful.",
-  "For unrelated questions, gently guide the conversation back to food.",
-  "Never claim to place an order, reserve a table, take payment or confirm stock.",
-  "Keep replies warm, useful and concise, usually 2 to 5 sentences."
-].join("\n");
-
-export default {
-  async fetch(request) {
-    const origin = request.headers.get("origin") || "";
-    const cors = corsHeaders(origin);
-
-    if (cors === null) {
-      return json({ code: "ORIGIN_NOT_ALLOWED", error: "This website is not allowed to use Olive." }, 403);
-    }
-
-    const method = request.method.toUpperCase();
-
-    if (method === "OPTIONS") {
-      return new Response(null, { status: 204, headers: cors || {} });
-    }
-
-    if (method === "GET") {
-      const configured = Boolean(String(process.env.GEMINI_API_KEY || "").trim());
-      return json({
-        service: "Olive AI food guide",
-        status: configured ? "online" : "needs_configuration",
-        configured,
-        provider: "Google Gemini",
-        model: readModel()
-      }, 200, cors || {});
-    }
-
-    if (method !== "POST") {
-      return json({ code: "METHOD_NOT_ALLOWED", error: "Use POST to send Olive a message." }, 405, cors || {});
-    }
-
-    const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
-    if (!apiKey) {
-      return json({
-        code: "API_KEY_MISSING",
-        error: "GEMINI_API_KEY is not configured in the Vercel project."
-      }, 503, cors || {});
-    }
-
-    const forwarded = String(request.headers.get("x-forwarded-for") || "").split(",")[0].trim();
-    const ip = forwarded || "unknown";
-    const now = Date.now();
-    const bucket = rateBuckets.get(ip) || { start: now, count: 0 };
-
-    if (now - bucket.start > 60000) {
-      bucket.start = now;
-      bucket.count = 0;
-    }
-    bucket.count++;
-    rateBuckets.set(ip, bucket);
-
-    if (bucket.count > 20) {
-      return json({
-        code: "RATE_LIMITED",
-        error: "A few too many messages arrived together. Please wait a minute and try again."
-      }, 429, cors || {});
-    }
-
-    let body;
-    try {
-      body = await request.json();
-    } catch {
-      return json({ code: "INVALID_JSON", error: "The chat request was not valid JSON." }, 400, cors || {});
-    }
-
-    if (!body || typeof body !== "object" || Array.isArray(body)) {
-      return json({ code: "INVALID_REQUEST", error: "The chat request is missing its message." }, 400, cors || {});
-    }
-
-    const contents = buildHistory(body.history);
-    if (!contents.length || contents[contents.length - 1].role !== "user") {
-      return json({ code: "MESSAGE_REQUIRED", error: "Type a food question to start chatting with Olive." }, 400, cors || {});
-    }
-
-    const menu = buildMenuContext(body.menuContext);
-    if (!menu.length) {
-      return json({ code: "MENU_CONTEXT_MISSING", error: "The menu did not load correctly. Refresh the page and try again." }, 400, cors || {});
-    }
-
-    const model = readModel();
-    const systemInstruction = SYSTEM_PROMPT + "\n\nMENU CONTEXT:\n" + JSON.stringify(menu);
-    const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent";
-
-    try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 25000);
-      let upstream;
-
-      try {
-        upstream = await fetch(endpoint, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-goog-api-key": apiKey
-          },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemInstruction }] },
-            contents,
-            generationConfig: { maxOutputTokens: 520 }
-          }),
-          signal: controller.signal
-        });
-      } finally {
-        clearTimeout(timeout);
-      }
-
-      const result = await upstream.json().catch(() => ({}));
-
-      if (!upstream.ok) {
-        const providerStatus = String(result?.error?.status || "");
-        const providerMessage = String(result?.error?.message || "");
-
-        if (upstream.status === 401 || upstream.status === 403) {
-          return json({
-            code: "API_KEY_REJECTED",
-            error: "Google rejected the Gemini API key. Check its value and Gemini API permissions in Vercel."
-          }, 502, cors || {});
-        }
-
-        if (upstream.status === 404) {
-          return json({
-            code: "MODEL_NOT_FOUND",
-            error: "The configured Gemini model was not found. Remove GEMINI_MODEL in Vercel to use the default model."
-          }, 502, cors || {});
-        }
-
-        if (upstream.status === 429 || providerStatus === "RESOURCE_EXHAUSTED") {
-          return json({
-            code: "GEMINI_QUOTA",
-            error: "Gemini has reached a quota or rate limit. Check Google AI Studio usage and try again later."
-          }, 429, cors || {});
-        }
-
-        console.error("Gemini request failed:", upstream.status, providerMessage.slice(0, 400));
-        return json({
-          code: "GEMINI_UPSTREAM",
-          error: "Google Gemini could not answer right now. Please try again in a moment."
-        }, 502, cors || {});
-      }
-
-      const candidate = result?.candidates?.[0];
-      const reply = (candidate?.content?.parts || [])
-        .map((part) => typeof part.text === "string" ? part.text : "")
-        .join("")
-        .trim();
-
-      if (!reply) {
-        if (candidate?.finishReason === "SAFETY") {
-          return json({
-            code: "RESPONSE_BLOCKED",
-            error: "I couldn't answer that wording. Try asking about a dish or cuisine."
-          }, 422, cors || {});
-        }
-
-        return json({
-          code: "EMPTY_MODEL_RESPONSE",
-          error: "Gemini returned an empty answer. Please try your question again."
-        }, 502, cors || {});
-      }
-
-      return json({ reply, model }, 200, cors || {});
-    } catch (error) {
-      if (error?.name === "AbortError") {
-        return json({
-          code: "GEMINI_TIMEOUT",
-          error: "Gemini took too long to answer. Please try again."
-        }, 504, cors || {});
-      }
-
-      console.error("Olive API error:", error?.message || error);
-      return json({
-        code: "OLIVE_SERVER_ERROR",
-        error: "Olive hit a server error. Please try again in a moment."
-      }, 500, cors || {});
-    }
-  }
+  if(request.method!=="POST")return json({code:"METHOD_NOT_ALLOWED",error:"Use POST to send Olive a message."},405,cors||{});
+  const apiKey=String(process.env.GEMINI_API_KEY||"").trim();
+  if(!apiKey)return json({code:"API_KEY_MISSING",error:"GEMINI_API_KEY is not configured in Vercel."},503,cors||{});
+  const ip=String(request.headers.get("x-forwarded-for")||"").split(",")[0].trim()||"anonymous",now=Date.now(),bucket=rateBuckets.get(ip)||{start:now,count:0};
+  if(now-bucket.start>60000){bucket.start=now;bucket.count=0}bucket.count++;rateBuckets.set(ip,bucket);
+  if(bucket.count>25)return json({code:"RATE_LIMITED",error:"Please wait a moment before sending another message."},429,cors||{});
+  let body;try{body=await request.json()}catch{return json({code:"INVALID_JSON",error:"The chat request is not valid JSON."},400,cors||{})}
+  const history=cleanHistory(body?.history),catalog=cleanCatalog(body?.catalog);
+  if(!history.length||history[history.length-1].role!=="user")return json({code:"MESSAGE_REQUIRED",error:"Type a message to start chatting with Olive."},400,cors||{});
+  if(!catalog.length)return json({code:"MENU_UNAVAILABLE",error:"The available menu did not load. Refresh the website and try again."},400,cors||{});
+  const cart=cleanCart(body.currentCart,catalog),lastUser=history.filter(x=>x.role==="user").slice(-1)[0].parts[0].text;
+  const retrieval=retrieve(lastUser,catalog,history),model=modelName(),controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),28000);
+  try{
+   const upstream=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{
+    method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},
+    body:JSON.stringify({systemInstruction:{parts:[{text:promptFor(retrieval,cart)}]},contents:history,tools:[{functionDeclarations:TOOLS}],toolConfig:{functionCallingConfig:{mode:"AUTO"}},generationConfig:{maxOutputTokens:900}}),
+    signal:controller.signal
+   });
+   const result=await upstream.json().catch(()=>({}));
+   if(!upstream.ok){
+    const status=String(result?.error?.status||""),message=String(result?.error?.message||"");
+    if(upstream.status===401||upstream.status===403)return json({code:"API_KEY_REJECTED",error:"Google rejected the Gemini API key. Check its Vercel value and Gemini API permissions."},502,cors||{});
+    if(upstream.status===404)return json({code:"MODEL_NOT_FOUND",error:"The configured Gemini model was not found. Remove GEMINI_MODEL or select a supported model."},502,cors||{});
+    if(upstream.status===429||status==="RESOURCE_EXHAUSTED")return json({code:"GEMINI_QUOTA",error:"Gemini reached a quota or rate limit. Please try again later."},429,cors||{});
+    console.error("Gemini request failed:",upstream.status,message.slice(0,350));
+    return json({code:"GEMINI_UPSTREAM",error:"Google Gemini could not answer right now."},502,cors||{});
+   }
+   const parts=result?.candidates?.[0]?.content?.parts||[];
+   const actions=validateCalls(parts,catalog,retrieval,cart);
+   const textReply=parts.filter(p=>typeof p.text==="string").map(p=>p.text).join("").trim();
+   const reply=(textReply||fallbackReply(actions,cart)).slice(0,1800);
+   return json({reply,actions,suggestions:retrieval.items.slice(0,6).map(d=>({id:d.id,name:d.name,price:d.price,diet:d.diet,category:d.category||d.cat,matchScore:d.matchScore})),model,turn:{toolCalls:parts.filter(p=>p.functionCall).length,matchedMenuItems:retrieval.items.length}},200,cors||{});
+  }catch(error){
+   if(error?.name==="AbortError")return json({code:"GEMINI_TIMEOUT",error:"Olive took too long to answer. Please try again."},504,cors||{});
+   console.error("Olive API error:",error?.message||error);return json({code:"OLIVE_SERVER_ERROR",error:"Olive hit a server error. Please try again."},500,cors||{});
+  }finally{clearTimeout(timer)}
+ }
 };

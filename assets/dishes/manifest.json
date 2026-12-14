@@ -5214,24 +5214,6 @@
       "attribution": "\"Cinnamon Rolls\" by Mark Bonica is licensed under CC BY 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by/2.0/."
     },
     {
-      "id": 599,
-      "name": "Éclair",
-      "file": "assets/dishes/0599-eclair.jpg",
-      "sha256": "f90df3d40eb02c2ac06b6f7791380657621e92c216d8d3b988f9e37b9335c360",
-      "match_score": 1,
-      "openverse_id": "0f63a04f-439d-471b-9eb8-153878eb87d5",
-      "title": "프리미엄 사운드 바 ‘LG 에클레어(Eclair)’ 출시",
-      "creator": "LGEPR",
-      "creator_url": "https://www.flickr.com/photos/32985045@N08",
-      "license": "by",
-      "license_version": "2.0",
-      "license_url": "https://creativecommons.org/licenses/by/2.0/",
-      "source_url": "https://www.flickr.com/photos/32985045@N08/51319818222",
-      "image_url": "https://live.staticflickr.com/65535/51319818222_38bd9ff410_b.jpg",
-      "provider": "flickr",
-      "attribution": "\"프리미엄 사운드 바 ‘LG 에클레어(Eclair)’ 출시\" by LGEPR is licensed under CC BY 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by/2.0/."
-    },
-    {
       "id": 600,
       "name": "Macarons",
       "file": "assets/dishes/0600-macarons.jpg",
@@ -5464,24 +5446,6 @@
       "image_url": "https://live.staticflickr.com/727/21704337326_2d011bb181_b.jpg",
       "provider": "flickr",
       "attribution": "\"Waffle with cream and boysenberry ice cream\" by andreaban2009 is marked with Public Domain Mark 1.0. To view the terms, visit https://creativecommons.org/publicdomain/mark/1.0/."
-    },
-    {
-      "id": 614,
-      "name": "Pancake with Ice Cream",
-      "file": "assets/dishes/0614-pancake-with-ice-cream.jpg",
-      "sha256": "3b7d4407cb2c968a585746d9d8a81709b3f90baf5399c43792864af5a8bd5ba1",
-      "match_score": 0.9,
-      "openverse_id": "70e38c85-2805-48eb-93a5-0547cedf3dff",
-      "title": "Pancake. Original public domain image",
-      "creator": "Unknown creator",
-      "creator_url": "",
-      "license": "cc0",
-      "license_version": "1.0",
-      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "source_url": "https://www.rawpixel.com/image/3343087/free-photo-image-dessert-ice-cream-food",
-      "image_url": "https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvdXB3azYxNzUwMTQ3LXdpa2ltZWRpYS1pbWFnZS1rb3dheWp5Zy1rcDd4aWJ4Mi5qcGc.jpg",
-      "provider": "rawpixel",
-      "attribution": "\"Pancake. Original public domain image\" is marked with CC0 1.0. To view the terms, visit https://creativecommons.org/publicdomain/zero/1.0/."
     },
     {
       "id": 617,
@@ -6076,24 +6040,6 @@
       "image_url": "https://live.staticflickr.com/5582/14587640873_bdb77d7c30_b.jpg",
       "provider": "flickr",
       "attribution": "\"Jay Street Coffee - Mocha\" by Javcon117* is licensed under CC BY-SA 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by-sa/2.0/."
-    },
-    {
-      "id": 663,
-      "name": "Iced Caramel Latte",
-      "file": "assets/dishes/0663-iced-caramel-latte.jpg",
-      "sha256": "9995388ba3d2c157730af2c94abfc2c0f3a5dfb68f3453f1474d6a3ec46e3c6b",
-      "match_score": 0.9,
-      "openverse_id": "f2ba2f4a-3f12-41c0-9766-defa1b55fe5f",
-      "title": "blackberry iced coffee",
-      "creator": "Piersey",
-      "creator_url": "https://www.flickr.com/photos/201676878@N03",
-      "license": "by",
-      "license_version": "2.0",
-      "license_url": "https://creativecommons.org/licenses/by/2.0/",
-      "source_url": "https://www.flickr.com/photos/201676878@N03/54584339514",
-      "image_url": "https://live.staticflickr.com/65535/54584339514_fe094815f7_b.jpg",
-      "provider": "flickr",
-      "attribution": "\"blackberry iced coffee\" by Piersey is licensed under CC BY 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by/2.0/."
     },
     {
       "id": 669,
@@ -7822,24 +7768,6 @@
       "image_url": "https://live.staticflickr.com/65535/53138979597_e10e3d49cb_b.jpg",
       "provider": "flickr",
       "attribution": "\"( Dessert ) Sweet Sticky Rice & Mango\" by Thank You (24 Millions ) views is licensed under CC BY 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by/2.0/."
-    },
-    {
-      "id": 894,
-      "name": "Asian Rice Bowls",
-      "file": "assets/dishes/0894-asian-rice-bowls.jpg",
-      "sha256": "9c86dd4410871636b80fb97cbea2f960a8b6eb7ffd23e41e8ee21cbfdd951ab3",
-      "match_score": 0.9,
-      "openverse_id": "c548a326-8c7a-4a2d-b1f2-db55885f4098",
-      "title": "DSC_8272: a woman in a headscarf standing in front of bowls of food",
-      "creator": "PattayaPatrol",
-      "creator_url": "https://www.flickr.com/photos/194424926@N05",
-      "license": "by-sa",
-      "license_version": "2.0",
-      "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
-      "source_url": "https://www.flickr.com/photos/194424926@N05/54275089684",
-      "image_url": "https://live.staticflickr.com/65535/54275089684_5eb82e71f7_b.jpg",
-      "provider": "flickr",
-      "attribution": "\"DSC_8272: a woman in a headscarf standing in front of bowls of food\" by PattayaPatrol is licensed under CC BY-SA 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by-sa/2.0/."
     },
     {
       "id": 896,
@@ -9750,5 +9678,5 @@
       "attribution": "\"Thousand Islands\" by D-Stanley is licensed under CC BY 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by/2.0/."
     }
   ],
-  "updatedAt": "2026-11-25T23:51:55.875Z"
+  "updatedAt": "2026-12-14T12:58:04.168Z"
 }

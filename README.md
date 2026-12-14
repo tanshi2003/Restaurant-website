@@ -141,3 +141,16 @@ The project uses the Vercel **Other** framework preset (explicitly set by the ro
 The GitHub Pages frontend uses the Vercel Production API endpoint:
 `https://restaurant-website-psi-umber.vercel.app/api/chat`.
 The frontend defines `CHAT_API_URL` and allows an optional `window.RESTAURANT_CHAT_ENDPOINT` override before the inline application script. Keep the API domain aligned with the current Production domain shown in Vercel → Project → Domains.
+
+
+## Olive AI ordering agent (2026-12-14)
+
+Olive now uses Gemini function calling and retrieval over the full customer-visible menu. The browser sends the available catalogue and live bag state; the server performs typo-tolerant fuzzy matching and supplies relevant menu candidates to Gemini. The model can request validated cart tools, and the browser applies only actions whose menu IDs exist and are currently available.
+
+Website tools: add multiple dishes with quantities, set quantities, remove items, show the bag and open checkout. Olive can also display clickable dish suggestions. The customer bag persists in local storage on that browser. Dish requests with spelling mistakes are matched to canonical menu names; ambiguous requests should trigger a clarification rather than an automatic substitution.
+
+**Integration limits:** this repository still has no persistent order database, admin dashboard, staff inbox, live booking service, WhatsApp channel or payment gateway. The checkout is still a preview and does not submit a real restaurant order or collect money. Booking and human-support requests are identified and clearly marked as not submitted/confirmed until those integrations are configured.
+
+## Current image audit (2026-12-14)
+
+The catalogue contains 1,089 item records. Before this update, 604 entries had local image files with 604 unique recorded image hashes; 485 entries were already marked no-match and hidden. Four further source-title mismatches were rejected and hidden: Éclair (LG soundbar), Pancake with Ice Cream (plain pancake source title), Iced Caramel Latte (blackberry iced coffee source title), and Asian Rice Bowls (person-focused photo title). The visible menu contains 600 items after the audit. Rejected dish records remain in the data for future re-imaging; their photos are removed from the active menu and image manifest.

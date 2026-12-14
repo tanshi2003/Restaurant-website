@@ -354,7 +354,6 @@ Images are sourced from Openverse. Each entry records the source page and licenc
 - **Cupcakes** — [Cupcakes!](https://www.flickr.com/photos/182866455@N04/49613905902) by clvs7; licence [cc0](https://creativecommons.org/publicdomain/zero/1.0/).
 - **Donuts** — [Local Coffee and Donuts](https://www.flickr.com/photos/64607715@N05/51400978051) by Rod Waddington; licence [by-sa](https://creativecommons.org/licenses/by-sa/2.0/).
 - **Cinnamon Rolls** — [Cinnamon Rolls](https://www.flickr.com/photos/23119666@N03/16149405145) by Mark Bonica; licence [by](https://creativecommons.org/licenses/by/2.0/).
-- **Éclair** — [프리미엄 사운드 바 ‘LG 에클레어(Eclair)’ 출시](https://www.flickr.com/photos/32985045@N08/51319818222) by LGEPR; licence [by](https://creativecommons.org/licenses/by/2.0/).
 - **Macarons** — [Macarons](https://www.flickr.com/photos/93212986@N03/51694103725) by Casey Hugelfink; licence [by-sa](https://creativecommons.org/licenses/by-sa/2.0/).
 - **Tiramisu** — [Mango Tiramisu 5](https://www.flickr.com/photos/58003213@N00/52154674165) by Key West Wedding Photography; licence [by](https://creativecommons.org/licenses/by/2.0/).
 - **Profiteroles** — [Profiteroles](https://www.flickr.com/photos/7633518@N08/51987003950) by sarahstierch; licence [by](https://creativecommons.org/licenses/by/2.0/).
@@ -368,7 +367,6 @@ Images are sourced from Openverse. Each entry records the source page and licenc
 - **Chocolate Sundae** — [Free sweet chocolate sundae image](https://www.rawpixel.com/image/5905973/photo-image-public-domain-green-ice) by Unknown creator; licence [cc0](https://creativecommons.org/publicdomain/zero/1.0/).
 - **Banana Split** — [Banana Split Crepe @ La Maison De La Crepe - Tremblant, Quebec](https://www.flickr.com/photos/125112383@N06/32718789493) by vwcampin; licence [by](https://creativecommons.org/licenses/by/2.0/).
 - **Waffle with Ice Cream** — [Waffle with cream and boysenberry ice cream](https://www.flickr.com/photos/34939555@N06/21704337326) by andreaban2009; licence [pdm](https://creativecommons.org/publicdomain/mark/1.0/).
-- **Pancake with Ice Cream** — [Pancake. Original public domain image](https://www.rawpixel.com/image/3343087/free-photo-image-dessert-ice-cream-food) by Unknown creator; licence [cc0](https://creativecommons.org/publicdomain/zero/1.0/).
 - **Espresso** — [Espresso extraction](https://www.flickr.com/photos/12289718@N00/14567061665) by Schill; licence [by](https://creativecommons.org/licenses/by/2.0/).
 - **Double Espresso** — [Double Espresso - Mowgli Street Food, Cardiff](https://www.flickr.com/photos/54549113@N00/52620581202) by Haydn Blackey; licence [by-sa](https://creativecommons.org/licenses/by-sa/2.0/).
 - **Americano** — [Audiência por videoconferência com o Secretário Americano de Meio Ambiente, Jhon Kerry](https://www.flickr.com/photos/38014693@N04/51346725234) by Governo do Estado de São Paulo; licence [by](https://creativecommons.org/licenses/by/2.0/).
@@ -402,7 +400,6 @@ Images are sourced from Openverse. Each entry records the source page and licenc
 - **Iced Americano** — [Free cold Americano coffee ice](https://www.rawpixel.com/image/5918670/image-public-domain-wooden-glass) by Unknown creator; licence [cc0](https://creativecommons.org/publicdomain/zero/1.0/).
 - **Iced Latte** — [Iced Latte](https://www.flickr.com/photos/7633518@N08/51620988595) by sarahstierch; licence [by](https://creativecommons.org/licenses/by/2.0/).
 - **Iced Mocha** — [Jay Street Coffee - Mocha](https://www.flickr.com/photos/27346873@N04/14587640873) by Javcon117*; licence [by-sa](https://creativecommons.org/licenses/by-sa/2.0/).
-- **Iced Caramel Latte** — [blackberry iced coffee](https://www.flickr.com/photos/201676878@N03/54584339514) by Piersey; licence [by](https://creativecommons.org/licenses/by/2.0/).
 - **Coffee Frappe** — [Starbucks Coffee](https://stocksnap.io/photo/starbucks-coffee-YDXWKTY2XR) by Kawin Harasai; licence [cc0](https://creativecommons.org/publicdomain/zero/1.0/).
 - **Mocha Frappe** — [MOCHA SEA TURTLE FRAPPE](https://www.flickr.com/photos/164188154@N05/53714618680) by Red Lobster Lover Joe twitter:RLLoverJoe; licence [pdm](https://creativecommons.org/publicdomain/mark/1.0/).
 - **Chocolate Frappe** — [Frappe - coffee milkshake with whipped cream and chocolate (KETO, LCHF, Low Carb, Gluten free, FIT)](https://www.flickr.com/photos/197996902@N06/52774791604) by epodrez; licence [by](https://creativecommons.org/licenses/by/2.0/).
@@ -499,7 +496,6 @@ Images are sourced from Openverse. Each entry records the source page and licenc
 - **Bao Buns** — [Two mushroom bao buns with aubergine at Wagamama](https://www.flickr.com/photos/60179301@N00/49612787471) by Ben Sutherland; licence [by](https://creativecommons.org/licenses/by/2.0/).
 - **Teriyaki Tofu** — [Asian Style Dish with Tofu and Vegetables](https://www.flickr.com/photos/89882948@N05/51588410868) by o.tacke; licence [cc0](https://creativecommons.org/publicdomain/zero/1.0/).
 - **Sticky Rice** — [( Dessert ) Sweet Sticky Rice & Mango](https://www.flickr.com/photos/34128007@N04/53138979597) by Thank You (24 Millions ) views; licence [by](https://creativecommons.org/licenses/by/2.0/).
-- **Asian Rice Bowls** — [DSC_8272: a woman in a headscarf standing in front of bowls of food](https://www.flickr.com/photos/194424926@N05/54275089684) by PattayaPatrol; licence [by-sa](https://creativecommons.org/licenses/by-sa/2.0/).
 - **Crispy Tofu** — [Tiny Diner -- Sesame Glazed Crispy Tofu](https://www.flickr.com/photos/29313544@N05/52505710722) by Compassionate Action for Animals; licence [by-sa](https://creativecommons.org/licenses/by-sa/2.0/).
 - **Mini Pizza** — [mini pizza](https://www.flickr.com/photos/43405950@N07/54492450203) by marsupium photography; licence [by-sa](https://creativecommons.org/licenses/by-sa/2.0/).
 - **Cheese Pizza** — [Cheese pizza](https://www.flickr.com/photos/7633518@N08/52100432381) by sarahstierch; licence [by](https://creativecommons.org/licenses/by/2.0/).

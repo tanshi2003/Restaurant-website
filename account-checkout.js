@@ -159,7 +159,7 @@
     document.getElementById("authPassword").autocomplete = signup ? "new-password" : "current-password";
     document.getElementById("accountTitle").textContent = signup ? "Create your account" : "Welcome back";
     document.getElementById("accountSubtitle").textContent = signup
-      ? "Join us to save your delivery details and keep every order in one place."
+      ? "Join us to save your profile details and keep your order history in one place."
       : "Sign in for saved addresses, easier ordering and your order history.";
     document.getElementById("authSubmit").textContent = signup ? "Create account" : "Sign in";
     document.getElementById("signInTab").classList.toggle("active", !signup);

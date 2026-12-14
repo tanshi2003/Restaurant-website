@@ -3,6 +3,7 @@
 
   const config = window.RESTAURANT_APP_CONFIG || {};
   const apiUrl = String(config.orderApiUrl || "").replace(/\/+$/, "");
+  const publishableKey = String(config.supabasePublishableKey || config.supabaseAnonKey || "").trim();
   const accountModal = document.getElementById("accountModal");
   const checkoutModal = document.getElementById("checkoutModal");
   const accountButton = document.getElementById("accountBtn");
@@ -341,7 +342,7 @@
       const token = data?.session?.access_token;
       if (!token) throw new Error("Please sign in again to view your orders.");
       const response = await fetch(apiUrl, {
-        headers: { "Authorization": "Bearer " + token, "Accept": "application/json" },
+        headers: { "apikey": publishableKey, "Authorization": "Bearer " + token, "Accept": "application/json" },
         cache: "no-store"
       });
       const payload = await response.json().catch(() => ({}));
@@ -377,6 +378,7 @@
     const response = await fetch(apiUrl, {
       method: method || "POST",
       headers: {
+        "apikey": publishableKey,
         "Authorization": "Bearer " + data.session.access_token,
         "Content-Type": "application/json",
         "Accept": "application/json"

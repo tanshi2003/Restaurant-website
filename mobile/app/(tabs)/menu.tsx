@@ -25,7 +25,7 @@ export default function MenuScreen() {
       <View style={styles.heading}>
         <Text style={styles.eyebrow}>FROM OUR KITCHEN</Text>
         <Text style={styles.title}>The menu</Text>
-        <Text style={styles.subhead}>Find a new favourite, or return to an old one.</Text>
+        <Text style={styles.subhead}>Find a new favourite, or return to an old one. For home delivery, please call the restaurant.</Text>
       </View>
       <View style={styles.search}>
         <Ionicons name="search-outline" size={18} color={theme.colors.muted} />

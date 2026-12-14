@@ -40,7 +40,7 @@ jobs:
       - name: Search and download openly licensed dish photos
         run: |
           if [ "${{ github.event_name }}" = "push" ]; then
-            node scripts/fetch-free-dish-images.cjs --limit 0 --retry-no-match
+            node scripts/fetch-free-dish-images.cjs --limit 0 --retry-no-match --refresh-all
           else
             node scripts/fetch-free-dish-images.cjs --limit "${{ inputs.limit || '25' }}" ${{ inputs.retry_no_match && '--retry-no-match' || '' }}
           fi

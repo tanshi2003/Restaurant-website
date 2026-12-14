@@ -6,7 +6,7 @@ const norm = (dish: MenuDish) => [dish.name,dish.category,dish.section,dish.subc
 const kind = (dish: MenuDish) => {
   const t=norm(dish);
   if (/ice cream|gulab|jamun|brownie|cake|pastry|dessert|kulfi|waffle|sweet/.test(t)) return "dessert";
-  if (/coffee|tea|juice|shake|lassi|mojito|lemonade|drink|beverage/.test(t)) return "beverage";
+  if (/drinks?|beverages?|coffee|tea|juice|shake|lassi|mojito|lemonade|smoothie|soda|water/.test(t)) return "beverage";
   if (/raita|papad|naan|roti|paratha|bread|fries|dip|chutney|salad|side/.test(t)) return "side";
   if (/starter|tikka|kebab|tandoori|chilli|chili|manchurian|nachos|snack/.test(t)) return "starter";
   if (/pasta|noodle|biryani|rice|curry|paneer|dal|thali|burger|pizza|wrap|main course/.test(t)) return "main";
@@ -14,7 +14,7 @@ const kind = (dish: MenuDish) => {
   return "other";
 };
 const tastePatterns: Record<TasteGroup, RegExp> = {
-  "Spicy & Filling": /spicy|chilli|chili|schezwan|peri peri|tandoori|tikka|kebab|noodle|biryani|curry|paneer|dal|thali|rice/,
+  "Spicy & Filling": /spicy|chilli|chili|schezwan|peri peri|tandoori|tikka|kebab|noodle|biryani|curry|paneer|dal|thali|rice|manchurian|momo/,
   "Light & Refreshing": /juice|lemon|lime|salad|soup|lassi|buttermilk|mojito|watermelon|mint/,
   "Sweet Cravings": /cake|brownie|ice cream|pastry|dessert|gulab|kulfi|waffle|sweet/,
   "Comfort Food": /rice|biryani|pasta|noodle|soup|thali|curry|dal|paneer|pizza/,
@@ -24,7 +24,7 @@ export function fallbackPairings(menu: MenuDish[], cart: MenuDish[], taste?: Tas
   const ids=new Set(cart.map(d=>d.id));
   const vegOnly=cart.length>0&&cart.every(d=>d.diet==="veg");
   let pool=menu.filter(d=>!ids.has(d.id)&&d.diet!=="unknown"&&(!vegOnly||d.diet==="veg"));
-  if(taste) pool=pool.filter(d=>tastePatterns[taste].test(norm(d)));
+  if(taste) pool=pool.filter(d=>(taste!== "Spicy & Filling" || kind(d)!=="beverage") && tastePatterns[taste].test(norm(d)));
   else {
     const cartKinds=cart.map(kind), cartText=cart.map(norm).join(" ");
     const hasMain=cartKinds.includes("main"), hasSide=cartKinds.includes("side"), hasDrink=cartKinds.includes("beverage"), hasDessert=cartKinds.includes("dessert");

@@ -160,7 +160,7 @@
     document.getElementById("accountTitle").textContent = signup ? "Create your account" : "Welcome back";
     document.getElementById("accountSubtitle").textContent = signup
       ? "Join us to save your profile details and keep your order history in one place."
-      : "Sign in for saved addresses, easier ordering and your order history.";
+      : "Sign in for your profile details and order history.";
     document.getElementById("authSubmit").textContent = signup ? "Create account" : "Sign in";
     document.getElementById("signInTab").classList.toggle("active", !signup);
     document.getElementById("signUpTab").classList.toggle("active", signup);
@@ -183,7 +183,7 @@
       const preferences = meta.preferences || {};
       const displayName = String(meta.full_name || accountUser.email || "Your profile").trim();
       document.getElementById("accountTitle").textContent = "Your account";
-      document.getElementById("accountSubtitle").textContent = "Manage your profile, addresses and preferences.";
+      document.getElementById("accountSubtitle").textContent = "Manage your profile, preferences and order history.";
       document.getElementById("profileAvatar").textContent = (displayName.charAt(0) || "S").toUpperCase();
       document.getElementById("profileDisplayName").textContent = displayName;
       document.getElementById("profileEmailLabel").textContent = accountUser.email || "";

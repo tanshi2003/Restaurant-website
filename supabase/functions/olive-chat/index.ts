@@ -1,3 +1,4 @@
+// @ts-nocheck
 const ALLOWED_ORIGINS=new Set(["https://tanshi2003.github.io","http://localhost:3000","http://localhost:8081","http://localhost:19006"]);
 const MAX_CATALOG=1200,MAX_HISTORY=12,MAX_MESSAGE=1400,MODEL_DEFAULT="gemini-3.5-flash-lite";
 const rateBuckets=new Map();

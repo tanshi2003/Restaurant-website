@@ -67,20 +67,20 @@ npm run sync-menu
 - Persistent bag using AsyncStorage.
 - Supabase email/password sign-up and sign-in.
 - Successful sign-in returns to Home. After account creation, the customer is returned to the Sign In form.
-- Editable saved Home, Work and Other delivery addresses.
-- Foreground location permission to suggest a delivery address. Customers review and edit the result before saving. The app does not track location in the background.
-- COD checkout with order summary and confirmation.
-- UPI, cards and wallets are marked **Coming soon** and are not charged.
+- Dine-in checkout with customer details and an optional table number.
+- Orders are saved to Supabase and marked for payment at the reception counter.
+- No delivery address or delivery fee is collected at checkout.
+- For home delivery, customers are asked to call the restaurant.
 - Customer order history through the secured `restaurant-orders` Edge Function.
 - Olive AI chat through the existing Vercel Gemini endpoint.
 
 ## Order behaviour
 
-The mobile app submits authenticated Cash on Delivery orders to Supabase. The database calculates totals using the stored menu prices and current order function rules. The configured delivery fee is ₹35 below ₹799 and free from ₹799.
+The mobile app submits authenticated dine-in orders to Supabase. The database calculates totals using stored menu prices. Dine-in orders have no delivery fee and use `payment_method = counter`, with payment remaining unpaid until settled at reception.
 
-Online payment is not integrated. Order placement in the existing GitHub Pages website remains disabled; COD checkout is currently enabled in the mobile app.
+The website and app use the same dine-in order endpoint. Online payment is not integrated. Home delivery is not an in-app option; customers must call the restaurant.
 
-**Operational limitation:** orders are saved in the database and appear in the customer's Order History, but an owner/staff order dashboard and automatic restaurant alerts have not yet been connected. Add and test that restaurant-side workflow before promoting the app for public customer orders.
+**Operational limitation:** orders are saved in the database and appear in the customer's Order History, but an owner/staff order queue and automatic restaurant alerts have not yet been connected. Staff will not be notified automatically. Add and test that restaurant-side workflow before promoting QR ordering to customers.
 
 ## Configuration and secrets
 

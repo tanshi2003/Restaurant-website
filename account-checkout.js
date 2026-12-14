@@ -64,26 +64,8 @@
     else if (themeQuery.addListener) themeQuery.addListener(syncSystemTheme);
   }
 
-  function normalizeAddresses(addresses) {
-    const clean = (Array.isArray(addresses) ? addresses : []).map((item, index) => ({
-      id: String(item && item.id || "address-" + (index + 1)),
-      label: String(item && item.label || "Saved address").trim().slice(0, 30) || "Saved address",
-      address: String(item && item.address || "").trim(),
-      isDefault: Boolean(item && item.isDefault)
-    })).filter(item => item.address);
-    if (clean.length && !clean.some(item => item.isDefault)) clean[0].isDefault = true;
-    const defaultIndex = clean.findIndex(item => item.isDefault);
-    return clean.map((item, index) => ({ ...item, isDefault: index === defaultIndex }));
-  }
-
-  function readSavedAddresses(meta) {
-    if (Array.isArray(meta && meta.addresses)) return normalizeAddresses(meta.addresses);
-    const legacyAddress = String(meta && meta.address || "").trim();
-    return legacyAddress ? [{ id: "legacy-address", label: "Home", address: legacyAddress, isDefault: true }] : [];
-  }
-
   function setProfileTab(tab) {
-    const valid = ["details", "addresses", "preferences", "orders", "security"];
+    const valid = ["details", "preferences", "orders", "security"];
     activeProfileTab = valid.includes(tab) ? tab : "details";
     document.querySelectorAll("[data-profile-tab]").forEach(button => {
       const active = button.dataset.profileTab === activeProfileTab;
@@ -93,50 +75,6 @@
     document.querySelectorAll("[data-profile-panel]").forEach(panel => {
       panel.hidden = panel.dataset.profilePanel !== activeProfileTab;
     });
-  }
-
-  function renderSavedAddresses(meta) {
-    const host = document.getElementById("savedAddresses");
-    if (!host) return;
-    const addresses = readSavedAddresses(meta || {});
-    if (!addresses.length) {
-      host.innerHTML = '<div class="account-empty">No saved addresses yet. Add your home or work address below.</div>';
-      return;
-    }
-    host.innerHTML = addresses.map(item =>
-      '<article class="saved-address"><div class="saved-address-top"><strong>' + escapeText(item.label) + '</strong>' +
-      (item.isDefault ? '<span class="saved-address-default">Default address</span>' : '') + '</div><p>' + escapeText(item.address) +
-      '</p><div class="saved-address-actions">' +
-      (item.isDefault ? '' : '<button type="button" data-address-default="' + escapeText(item.id) + '">Make default</button>') +
-      '<button type="button" data-address-remove="' + escapeText(item.id) + '">Remove</button></div></article>'
-    ).join("");
-  }
-
-  async function persistAddresses(addresses, confirmation) {
-    const clean = normalizeAddresses(addresses);
-    const primary = clean.find(item => item.isDefault);
-    const meta = accountUser.user_metadata || {};
-    const { data, error } = await accountClient.auth.updateUser({
-      data: { ...meta, addresses: clean, address: primary ? primary.address : "" }
-    });
-    if (error) throw error;
-    accountUser = data.user || accountUser;
-    accountRender();
-    setProfileTab("addresses");
-    message(authMessage, confirmation, false);
-  }
-
-  function mergeDeliveryAddress(meta, address) {
-    const cleanAddress = String(address || "").trim();
-    const entries = readSavedAddresses(meta || {});
-    const existingIndex = entries.findIndex(item => item.address.toLowerCase() === cleanAddress.toLowerCase());
-    if (existingIndex >= 0) {
-      return normalizeAddresses(entries.map((item, index) => ({ ...item, isDefault: index === existingIndex })));
-    }
-    return normalizeAddresses([
-      ...entries.map(item => ({ ...item, isDefault: false })),
-      { id: "address-" + Date.now().toString(36), label: "Delivery", address: cleanAddress, isDefault: true }
-    ]);
   }
 
   function authRedirectUrl() {
@@ -252,7 +190,6 @@
       document.getElementById("profilePhone").value = meta.phone || "";
       document.getElementById("profileEmail").value = accountUser.email || "";
       document.getElementById("securityEmail").textContent = accountUser.email || "";
-      renderSavedAddresses(meta);
       document.getElementById("themePreference").value = preferences.theme || storedTheme();
       document.getElementById("orderUpdates").checked = preferences.orderUpdates !== false;
       document.getElementById("specialOffers").checked = Boolean(preferences.specialOffers);
@@ -587,54 +524,6 @@
       message(authMessage, error.message || "Your profile could not be saved.", true);
     } finally {
       if (button) button.disabled = false;
-    }
-  });
-
-  document.getElementById("addressForm").addEventListener("submit", async event => {
-    event.preventDefault();
-    if (!accountClient || !accountUser) return;
-    const label = document.getElementById("newAddressLabel").value.trim();
-    const address = document.getElementById("newAddressText").value.trim();
-    if (address.length < 10) {
-      message(authMessage, "Please enter a complete delivery address.", true);
-      return;
-    }
-    const current = readSavedAddresses(accountUser.user_metadata || {});
-    const makeDefault = document.getElementById("newAddressDefault").checked || current.length === 0;
-    const next = [
-      ...current.map(item => ({ ...item, isDefault: makeDefault ? false : item.isDefault })),
-      { id: "address-" + Date.now().toString(36), label: label || "Saved address", address, isDefault: makeDefault }
-    ];
-    const button = event.submitter;
-    if (button) button.disabled = true;
-    try {
-      await persistAddresses(next, "Your address has been saved.");
-      document.getElementById("addressForm").reset();
-    } catch (error) {
-      message(authMessage, error.message || "Your address could not be saved.", true);
-    } finally {
-      if (button) button.disabled = false;
-    }
-  });
-
-  document.getElementById("savedAddresses").addEventListener("click", async event => {
-    const makeDefaultButton = event.target.closest("[data-address-default]");
-    const removeButton = event.target.closest("[data-address-remove]");
-    if (!makeDefaultButton && !removeButton) return;
-    const current = readSavedAddresses(accountUser?.user_metadata || {});
-    let next = current;
-    if (makeDefaultButton) {
-      const id = makeDefaultButton.dataset.addressDefault;
-      next = current.map(item => ({ ...item, isDefault: item.id === id }));
-    } else {
-      const id = removeButton.dataset.addressRemove;
-      next = current.filter(item => item.id !== id);
-      if (next.length && !next.some(item => item.isDefault)) next[0].isDefault = true;
-    }
-    try {
-      await persistAddresses(next, makeDefaultButton ? "Your default address has been updated." : "The address has been removed.");
-    } catch (error) {
-      message(authMessage, error.message || "Your address book could not be updated.", true);
     }
   });
 

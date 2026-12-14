@@ -48,7 +48,7 @@ function filtersFor(text,catalog=[]){
   const hit=aliases.find(([word])=>words.includes(word));
   if(hit&&categories.includes(hit[1]))f.category=hit[1];
  }
- f.spicy=/\b(spicy|fiery|chilli|chili|schezwan|peri peri)\b/.test(t);
+ f.spicy=/\b(spicy|fiery|chilli|chili|schezwan|peri peri|chatpata|chatpate|teekha|tikha|masaledar|mirchi)\b/.test(t)||/(चटपटा|तीखा|मसालेदार|मिर्च|स्पाइसी)/u.test(String(text||""));
  return f;
 }
 function retrieve(message,catalog,history){
@@ -91,6 +91,7 @@ function retrieve(message,catalog,history){
  }
  const filters=filtersFor(searchText,catalog);
  const hasFilters=Boolean(filters.diet||filters.maxPrice!==null||filters.category||filters.spicy);
+ const foodIntent=/\b(food|eat|eating|hungry|hunger|craving|snack|snacks|dish|dishes|recommend|suggest|something|anything|khana|khaana|khau|khaun|bhook|bhookh|kuch|chatpata|chatpate|teekha|tikha|masaledar|nashta)\b/.test(current)||/(खाना|खाऊँ|खाऊ|भूख|कुछ|चटपटा|नाश्ता|सुझाव|खाने)/u.test(String(message||""));
  if(hasFilters){
   let filtered=catalog.filter(dish=>{
    if(filters.diet&&dish.diet!==filters.diet)return false;
@@ -108,6 +109,9 @@ function retrieve(message,catalog,history){
    filtered=filtered.filter(dish=>!alreadyShown.has(dish.id));
   }
   for(const dish of filtered.slice(0,24))if(!chosen.has(dish.id))chosen.set(dish.id,{...dish,matchScore:.51});
+ }else if(foodIntent&&!chosen.size){
+  // For open-ended food requests in Hindi, Hinglish or English, give Gemini a real menu shortlist.
+  for(const dish of catalog.slice(0,24))chosen.set(dish.id,{...dish,matchScore:.5});
  }
  const items=[...chosen.values()].filter(d=>!showMore||!previouslyDisplayed.has(d.id)).slice(0,36).map(d=>({
   id:d.id,name:d.name,category:d.cat,section:d.section,subcategory:d.subcategory,
@@ -116,7 +120,7 @@ function retrieve(message,catalog,history){
  return{
   items,
   groups:groups.map(group=>({mention:group.mention,matches:group.matches.map(d=>({id:d.id,name:d.name,price:d.price,diet:d.diet,score:d.matchScore}))})),
-  hasRelevantContext:groups.length>0||hasFilters||showMore||browseOffer||affirmative,
+  hasRelevantContext:groups.length>0||hasFilters||foodIntent||showMore||browseOffer||affirmative,
   isRecommendation:hasFilters||showMore||browseOffer,
   isFollowup:followup,
   isShowMore:showMore
@@ -194,6 +198,8 @@ function promptFor(retrieval,cart){
  return[
  "You are Olive, the customer-support and ordering assistant for Saffron & Stone.",
  "Act like a real restaurant QR-menu ordering assistant, not a generic chatbot. Customers browse the dine-in menu, add dishes to a bag and place a dine-in order. Understand typos, misspellings, casual requests, Indian English, quantities and follow-up references.",
+ "MULTILINGUAL IS REQUIRED: Understand and respond fluently in Hindi (Devanagari), Hinglish (Hindi written in Latin letters), English, and mixed Hindi-English. Detect the language of each latest customer message and reply in that same language and script. If the customer writes Hinglish, reply in natural Hinglish using Latin letters; if they write Hindi script, reply in Hindi script. Do not ask them to switch to English and do not answer only in English when they wrote Hindi. Keep official dish names exactly as listed in the menu, while explaining recommendations and instructions in the customer's language. Carry the language preference through short follow-ups such as 'haan', 'nahi', 'add kar do' and 'dikhao'.",
+
  "The MENU MATCHES are the only source of truth for currently visible dishes, names, prices and dietary labels. The catalogue includes all available menu items with ready images, including any non-vegetarian dishes. Unknown dietary status must remain unknown and must never be labelled vegetarian. Never invent dishes, prices, ingredients, stock or order status, and never recommend an item absent from MENU MATCHES.",
  "When spelling is unclear, match against the current MENU MATCHES and use a canonical menu item ID only when one result is clearly stronger. Never use remembered examples or general food knowledge as proof that a dish is available.",
  "When a customer clearly wants a dish added (add/order/get/bring/I want/can I have), call add_items_to_cart and respect quantities. A clear affirmative reply such as yes, sure or go ahead directly after you ask whether to add the dishes means add the dishes you just suggested. For multiple requested dishes, add each exact match.",

@@ -1,4 +1,4 @@
-import { ScrollView, StyleSheet, Text, View, Pressable, Alert } from "react-native";
+import { ScrollView, StyleSheet, Text, View, Pressable } from "react-native";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -21,7 +21,7 @@ export default function BagScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Text style={styles.eyebrow}>GOOD THINGS, GATHERED</Text>
-      <Text style={styles.title}>Your bag.</Text>
+      <Text style={styles.title}>Your bag</Text>
       <Text style={styles.subhead}>A little joy is just a few taps away.</Text>
       {rows.length === 0 ? (
         <View style={styles.empty}>
@@ -55,10 +55,10 @@ export default function BagScreen() {
             <Line label="Total" value={formatPrice(subtotal + delivery)} strong />
           </View>
           <View style={styles.notice}>
-            <Ionicons name="information-circle-outline" size={18} color={theme.colors.green} />
-            <Text style={styles.noticeText}>Checkout preview only. Real order placement and online payments are not enabled yet.</Text>
+            <Ionicons name="cash-outline" size={18} color={theme.colors.green} />
+            <Text style={styles.noticeText}>Cash on Delivery is available. UPI, cards and wallets are coming soon.</Text>
           </View>
-          <Pressable onPress={() => Alert.alert("Checkout preview", "Your bag is ready to review. Order placement is currently disabled while menu prices and fulfilment details are verified.")} style={styles.checkout}><Text style={styles.checkoutText}>Continue to checkout</Text></Pressable>
+          <Pressable onPress={() => router.push("/checkout")} style={styles.checkout}><Text style={styles.checkoutText}>Continue to checkout</Text></Pressable>
         </>
       )}
     </ScrollView>

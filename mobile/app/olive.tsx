@@ -133,7 +133,7 @@ export default function OliveScreen() {
         : [];
       const previousUserText = nextMessages.filter((turn) => turn.role === "user").slice(-2)[0]?.text || "";
       const isShowMore = /^(show more|show me more|more options|more dishes|see more|another few|more please|more of these)$/i.test(message);
-      const suggestionKey = (isShowMore && previousUserText ? previousUserText : message).toLowerCase().replace(/\\s+/g, " ").trim();
+      const suggestionKey = (isShowMore && previousUserText ? previousUserText : message).toLowerCase().replace(/\s+/g, " ").trim();
       const shownForQuery = shownDishIds.current.get(suggestionKey) || new Set<number>();
       const dishIds = [...new Set(suggestions
         .map((item) => Number(item.id))

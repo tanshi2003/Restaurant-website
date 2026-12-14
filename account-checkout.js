@@ -138,13 +138,15 @@
     ]);
   }
 
+  const publishableKey = String(config.supabasePublishableKey || config.supabaseAnonKey || "").trim();
+
   function configured() {
     return Boolean(window.supabase && typeof window.supabase.createClient === "function" &&
-      config.supabaseUrl && config.supabaseAnonKey);
+      config.supabaseUrl && publishableKey);
   }
 
   if (configured()) {
-    accountClient = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey, {
+    accountClient = window.supabase.createClient(config.supabaseUrl, publishableKey, {
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
     });
   }

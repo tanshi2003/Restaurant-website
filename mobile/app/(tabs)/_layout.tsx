@@ -35,7 +35,7 @@ export default function TabLayout() {
           borderTopColor: theme.colors.line
         },
         tabBarIcon: ({ color, size }) => (
-          <Ionicons name={icons[route.name] ?? "ellipse-outline"} color={color} size={size + 2} />
+          <Ionicons name={icons[route.name] ?? "ellipse-outline"} color={String(color)} size={size + 2} />
         )
       })}
     >

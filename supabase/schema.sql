@@ -101,8 +101,8 @@ create or replace function public.create_customer_order(
 ) returns jsonb
 language plpgsql
 security definer
-set search_path = public
-as $$
+set search_path = pg_catalog, public
+as $
 declare
   v_order_id uuid := gen_random_uuid();
   v_item jsonb;

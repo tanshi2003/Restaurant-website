@@ -6,7 +6,7 @@ import { theme } from "@/constants/theme";
 export default function RootLayout() {
   return (
     <AuthProvider>
-      <StatusBar style="dark" backgroundColor={theme.colors.paper} />
+      <StatusBar style="dark" />
       <Stack
         screenOptions={{
           headerShown: false,

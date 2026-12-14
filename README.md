@@ -40,7 +40,7 @@ Open index.html in a browser, or run:
 
 Then visit http://localhost:8000.
 
-The AI chat endpoint runs as a Vercel serverless function under /api/chat. To test chat locally, use the Vercel CLI and configure GEMINI_API_KEY in your local environment.
+The Olive AI chat endpoint currently remains on Vercel at /api/chat. Customer accounts, order history and the future order API use Supabase. To test chat locally, use the Vercel CLI and configure GEMINI_API_KEY in your local environment.
 
 ## Connect Olive to Gemini
 
@@ -76,7 +76,7 @@ Deploy the function through the Supabase dashboard or CLI. Keep JWT verification
 
 ## Deployment
 
-GitHub Pages can publish the static frontend. The api/chat.mjs and api/orders.mjs serverless functions run on Vercel; a static GitHub Pages host cannot execute API routes. The frontend calls the configured Vercel endpoints.
+GitHub Pages publishes the static frontend. Supabase Edge Functions provide authenticated order history and order API functionality. The remaining api/chat.mjs function runs on Vercel for Olive AI only; Vercel is no longer used for customer accounts or orders.
 
 ## Files
 
@@ -87,8 +87,7 @@ GitHub Pages can publish the static frontend. The api/chat.mjs and api/orders.mj
     ├── account-checkout.js
     ├── README.md
     ├── api/
-    │   ├── chat.mjs
-    │   └── orders.mjs
+    │   └── chat.mjs
     ├── supabase/
     │   └── schema.sql
     └── scripts/

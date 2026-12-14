@@ -12,10 +12,7 @@
       "bundleIdentifier": "com.tanshi.saffronstone"
     },
     "android": {
-      "package": "com.tanshi.saffronstone",
-      "adaptiveIcon": {
-        "backgroundColor": "#315B42"
-      }
+      "package": "com.tanshi.saffronstone"
     },
     "plugins": [
       "expo-router",

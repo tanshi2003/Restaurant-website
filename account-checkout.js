@@ -176,9 +176,9 @@
         const summary = orderItems.map(item => Number(item.quantity) + " × " + item.item_name).join(", ");
         const date = order.created_at ? new Date(order.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "";
         const status = String(order.order_status || "received").replace(/_/g, " ");
-        const payment = order.payment_status === "paid" ? "Paid"
-          : order.payment_status === "cod_due" ? "Pay on delivery"
-          : order.payment_status === "failed" ? "Payment failed" : "Payment pending";
+        const payment = order.payment_method === "cod"
+          ? "Cash on delivery"
+          : "Online payment not collected";
         return '<article class="account-order"><div class="account-order-top"><div><strong>Order #' +
           escapeText(String(order.id).slice(-8).toUpperCase()) + '</strong><small>' + escapeText(date) +
           '</small></div><span class="order-status">' + escapeText(status) + '</span></div><div class="account-order-items">' +
@@ -404,10 +404,19 @@
     if (event.target === checkoutModal) closeCheckout();
   });
 
-  document.getElementById("paymentMethod").addEventListener("change", event => {
-    document.getElementById("paymentNote").textContent = event.target.value === "cod"
-      ? "Pay the delivery partner in cash when your order arrives."
-      : "Secure online payment is handled by Razorpay. Your payment is confirmed by the restaurant server before an order is marked as paid.";
+  document.querySelectorAll("[data-payment-method]").forEach(button => {
+    button.addEventListener("click", () => {
+      const method = button.dataset.paymentMethod === "cod" ? "cod" : "online_ui";
+      document.getElementById("paymentMethod").value = method;
+      document.querySelectorAll("[data-payment-method]").forEach(option => {
+        const selected = option === button;
+        option.classList.toggle("active", selected);
+        option.setAttribute("aria-pressed", String(selected));
+      });
+      document.getElementById("paymentNote").textContent = method === "cod"
+        ? "Cash on delivery selected. Pay the delivery partner when your order arrives."
+        : "Payment options are shown for the checkout experience. Online transactions are not enabled, and no money is collected on this website. The restaurant will contact you to arrange payment.";
+    });
   });
 
   checkoutForm.onsubmit = async event => {
@@ -437,7 +446,7 @@
     const items = Object.entries(cart).map(([id, quantity]) => ({
       id: Number(id), quantity: Number(quantity)
     })).filter(item => Number.isSafeInteger(item.id) && item.quantity > 0);
-    const paymentMethod = String(form.get("payment") || "razorpay");
+    const paymentMethod = String(form.get("payment") || "online_ui");
 
     placeOrderButton.disabled = true;
     placeOrderButton.textContent = "Preparing your order…";
@@ -452,64 +461,20 @@
       updateAccountButton();
 
       const result = await accountApiFetch({ customer, items, paymentMethod });
+      if (!result.success || !result.orderId) {
+        throw new Error("The restaurant could not save your order. Please try again.");
+      }
+
       if (paymentMethod === "cod") {
         finishOrder("Your order has been received. Pay in cash on delivery.");
-        return;
+      } else {
+        finishOrder("Your order has been received. No online payment was collected.");
       }
-
-      if (typeof window.Razorpay !== "function") {
-        throw new Error("Secure checkout did not load. Refresh the page and try again.");
-      }
-
-      message(checkoutMessage, "Opening secure payment…", false);
-      const gateway = new window.Razorpay({
-        key: result.keyId,
-        amount: result.amount,
-        currency: result.currency || "INR",
-        name: "Saffron & Stone",
-        description: "Food order",
-        order_id: result.razorpayOrderId,
-        prefill: {
-          name: result.customer?.name || customer.name,
-          email: result.customer?.email || accountUser.email,
-          contact: result.customer?.phone || customer.phone
-        },
-        notes: { restaurant_order_id: result.orderId },
-        theme: { color: "#315b42" },
-        handler: async paymentResponse => {
-          try {
-            message(checkoutMessage, "Verifying your payment securely…", false);
-            const verified = await accountApiFetch({
-              action: "verify_payment",
-              orderId: result.orderId,
-              razorpay_order_id: paymentResponse.razorpay_order_id,
-              razorpay_payment_id: paymentResponse.razorpay_payment_id,
-              razorpay_signature: paymentResponse.razorpay_signature
-            });
-            if (!verified.success) throw new Error("Payment confirmation is still pending. Check your orders before trying again.");
-            finishOrder("Payment confirmed. Your order is placed!");
-          } catch (error) {
-            message(checkoutMessage, error.message || "Payment verification failed. Please contact the restaurant with your payment reference.", true);
-            toast("We could not confirm the payment yet. Your bag has been kept.");
-          }
-        },
-        modal: {
-          ondismiss: () => {
-            message(checkoutMessage, "Payment window closed. Your bag is still here, and no order has been confirmed.", false);
-          }
-        }
-      });
-
-      gateway.on("payment.failed", response => {
-        const description = response?.error?.description || "Payment was not completed.";
-        message(checkoutMessage, description + " Your bag is still here. You can try again.", true);
-      });
-      gateway.open();
     } catch (error) {
       message(checkoutMessage, error.message || "Your order could not be placed. Please try again.", true);
     } finally {
       placeOrderButton.disabled = false;
-      placeOrderButton.textContent = "Place order securely";
+      placeOrderButton.textContent = "Place order";
     }
   };
 

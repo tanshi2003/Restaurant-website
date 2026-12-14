@@ -84,6 +84,16 @@ export default function OliveScreen() {
     const message = text.trim();
     if (!message || sendingRef.current) return;
 
+    if (/^(show )?(my )?(bag|cart)$/i.test(message)) {
+      setMessages((current) => [...current,
+        { role: "user", text: message },
+        { role: "assistant", text: "Opening your current bag. You can adjust quantities or continue to dine-in checkout there." }
+      ]);
+      setInput("");
+      router.push("/(tabs)/bag");
+      return;
+    }
+
     sendingRef.current = true;
     const nextMessages = [...messages, { role: "user" as const, text: message }];
     setMessages(nextMessages);

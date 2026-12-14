@@ -15,6 +15,7 @@ const PLACEHOLDER = "assets/dishes/image-pending.svg";
 const LIMIT_ARG = process.argv.indexOf("--limit");
 const LIMIT = LIMIT_ARG >= 0 ? Math.max(0, Number(process.argv[LIMIT_ARG + 1] || 25)) : 25;
 const RETRY_NO_MATCH = process.argv.includes("--retry-no-match");
+const REFRESH_ALL = process.argv.includes("--refresh-all");
 const PAGE_SIZE = 20;
 const WAIT_MS = 1300;
 const MAX_DOWNLOAD_BYTES = 12 * 1024 * 1024;
@@ -108,7 +109,7 @@ function scoreCandidate(dish, result) {
 
 function resultAllowed(result) {
   const license = String(result.license || "").toLowerCase();
-  return ALLOWED_LICENSES.has(license) && result.category === "photograph" && result.thumbnail;
+  return ALLOWED_LICENSES.has(license) && result.category === "photograph" && result.thumbnail && Number(result.width || 0) >= 900 && Number(result.height || 0) >= 600;
 }
 
 async function searchDish(dish, usedIds, usedHashes) {
@@ -226,7 +227,7 @@ async function main() {
   console.log("Menu entries: " + items.length +
     " | already have local image: " + (items.length - pending.length) +
     " | queued in this batch: " + selected.length +
-    " | source: Openverse (free, openly licensed)");
+    " | refresh all: " + REFRESH_ALL + " | source: Openverse (free, openly licensed)");
 
   let generated = 0;
   let noMatch = 0;

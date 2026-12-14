@@ -1,3 +1,4 @@
+import { useEffect, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, View, Pressable } from "react-native";
 import { Image } from "expo-image";
 import { router } from "expo-router";
@@ -7,6 +8,7 @@ import { menuItems } from "@/data/menu";
 import { useCartStore } from "@/store/cart";
 import { formatPrice, imageUrl } from "@/utils/format";
 import { DishCard } from "@/components/DishCard";
+import { fallbackPairings, type Pairing } from "@/lib/recommendations";
 
 export default function BagScreen() {
   const items = useCartStore((state) => state.items);
@@ -17,35 +19,32 @@ export default function BagScreen() {
     quantity
   })).filter((row) => row.dish);
   const subtotal = rows.reduce((sum, row) => sum + (row.dish?.price || 0) * row.quantity, 0);
-  const cartDishes = rows.map((row) => row.dish).filter(Boolean);
-  const cartText = cartDishes.map((dish) => [dish?.name, dish?.category, dish?.section, dish?.subcategory, dish?.cuisine, dish?.keywords].filter(Boolean).join(" ").toLowerCase()).join(" ");
-  const hasDessert = /dessert|sweet|cake|ice cream|brownie|pastry|gulab|kulfi|waffle/.test(cartText);
-  const hasDrink = /beverage|drink|coffee|tea|juice|shake|lassi|mojito/.test(cartText);
-  const hasMain = /main course|biryani|rice|curry|paneer|dal|pasta|noodle|pizza|burger|wrap|thali/.test(cartText);
-  const hasSide = /starter|side|fries|naan|bread|raita|salad|dip|soup/.test(cartText);
-  const recommendations = menuItems
-    .filter((dish) => !items[dish.id] && dish.diet !== "unknown")
-    .map((dish) => {
-      const text = [dish.name, dish.category, dish.section, dish.subcategory, dish.cuisine, dish.keywords, dish.description].filter(Boolean).join(" ").toLowerCase();
-      const dessert = /dessert|sweet|cake|ice cream|brownie|pastry|gulab|kulfi|waffle/.test(text);
-      const drink = /beverage|drink|coffee|tea|juice|shake|lassi|mojito/.test(text);
-      const side = /starter|side|fries|naan|bread|raita|salad|dip|soup/.test(text);
-      const main = /main course|biryani|rice|curry|paneer|dal|pasta|noodle|pizza|burger|wrap|thali/.test(text);
-      let score = 0;
-      if (hasMain && !hasDessert && dessert) score += 7;
-      if (hasMain && !hasDrink && drink) score += 5;
-      if (hasMain && !hasSide && side) score += 4;
-      if (hasSide && !hasMain && main) score += 3;
-      if (hasDessert && !hasDrink && drink) score += 4;
-      if (hasDrink && !hasDessert && dessert) score += 2;
-      if (!hasMain && main) score += 1;
-      if (cartDishes.some((cartDish) => cartDish?.cuisine && dish.cuisine === cartDish.cuisine)) score += 1;
-      return { dish, score };
-    })
-    .filter((entry) => entry.score > 0)
-    .sort((a, b) => b.score - a.score || a.dish.price - b.dish.price)
-    .slice(0, 6)
-    .map((entry) => entry.dish);
+  const cartDishes = useMemo(() => rows.map((row) => row.dish).filter((dish): dish is NonNullable<typeof dish> => Boolean(dish)), [items]);
+  const [recommendations, setRecommendations] = useState<Pairing[]>([]);
+  useEffect(() => {
+    let active = true;
+    const fallback = fallbackPairings(menuItems, cartDishes);
+    setRecommendations(fallback);
+    if (!cartDishes.length) return () => { active = false; };
+    fetch("https://btlhqtqmonwtnjjyfcce.supabase.co/functions/v1/menu-recommendations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        menu: menuItems.map((dish) => ({ ...dish, available: true, imageStatus: "ready" })),
+        cart: cartDishes.map((dish) => ({ id: dish.id, name: dish.name, diet: dish.diet, category: dish.category, section: dish.section, subcategory: dish.subcategory, cuisine: dish.cuisine, keywords: dish.keywords, description: dish.description }))
+      })
+    }).then((response) => response.ok ? response.json() : Promise.reject(new Error("recommendations unavailable")))
+      .then((data) => {
+        if (!active || !Array.isArray(data.recommendations)) return;
+        setRecommendations(data.recommendations.map((entry: { id: number; reason?: string }) => ({
+          id: Number(entry.id), reason: String(entry.reason || "A lovely match for your order.")
+        })).filter((entry: Pairing) => menuItems.some((dish) => dish.id === entry.id) && !items[entry.id]));
+      }).catch(() => { /* Keep deterministic local pairings. */ });
+    return () => { active = false; };
+  }, [items, cartDishes]);
+  const recommendationDishes = recommendations
+    .map((entry) => ({ ...entry, dish: menuItems.find((dish) => dish.id === entry.id) }))
+    .filter((entry) => entry.dish && !items[entry.id]);
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
@@ -76,13 +75,13 @@ export default function BagScreen() {
               </View>
             </View>
           ))}
-          {recommendations.length > 0 ? (
+          {recommendationDishes.length > 0 ? (
             <View style={styles.recommendations}>
               <Text style={styles.recommendationEyebrow}>A LITTLE SOMETHING EXTRA</Text>
-              <Text style={styles.recommendationTitle}>Complete your meal</Text>
-              <Text style={styles.recommendationSubtitle}>Picked to complement everything in your bag.</Text>
+              <Text style={styles.recommendationTitle}>Still hungry? These go perfectly with your order!</Text>
+              <Text style={styles.recommendationSubtitle}>Complete Your Meal, with thoughtful pairings from the menu.</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.recommendationList}>
-                {recommendations.map((dish) => (
+                {recommendationDishes.map(({ dish, reason }) => dish ? (
                   <View key={dish.id} style={styles.recommendationCard}>
                     <DishCard
                       dish={dish}
@@ -92,8 +91,9 @@ export default function BagScreen() {
                       onQuantityChange={(quantity) => setQuantity(dish.id, quantity)}
                       onPress={() => router.push({ pathname: "/dish/[id]", params: { id: String(dish.id) } })}
                     />
+                    <Text style={styles.pairingReason}>{reason}</Text>
                   </View>
-                ))}
+                ) : null)}
               </ScrollView>
             </View>
           ) : null}
@@ -146,6 +146,7 @@ const styles = StyleSheet.create({
   recommendationSubtitle: { color: theme.colors.muted, fontSize: 11, marginTop: 4, marginBottom: 12 },
   recommendationList: { gap: 10, paddingRight: 4 },
   recommendationCard: { width: 205 },
+  pairingReason: { color: theme.colors.muted, fontSize: 10, lineHeight: 15, paddingHorizontal: 3, paddingTop: 5 },
   summary: { backgroundColor: theme.colors.white, borderWidth: 1, borderColor: theme.colors.line, borderRadius: theme.radius.lg, padding: 17, marginTop: 10 },
   summaryTitle: { fontFamily: "serif", color: theme.colors.ink, fontSize: 20, fontWeight: "700", marginBottom: 12 },
   line: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 6 },

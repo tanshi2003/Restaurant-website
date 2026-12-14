@@ -75,14 +75,14 @@ alter table public.order_items enable row level security;
 drop policy if exists "Customers can read their own orders" on public.orders;
 create policy "Customers can read their own orders"
   on public.orders for select to authenticated
-  using (auth.uid() = user_id);
+  using ((select auth.uid()) = user_id);
 
 drop policy if exists "Customers can read items in their own orders" on public.order_items;
 create policy "Customers can read items in their own orders"
   on public.order_items for select to authenticated
   using (exists (
     select 1 from public.orders o
-    where o.id = order_items.order_id and o.user_id = auth.uid()
+    where o.id = order_items.order_id and o.user_id = (select auth.uid())
   ));
 
 -- No browser role can insert or change menu prices, orders, or payment state.

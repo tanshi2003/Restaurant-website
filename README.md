@@ -17,7 +17,7 @@ The site hides dishes that are unavailable, have no suitable image, belong to a 
 - Customer-visible dish cards with prices and image credits.
 - Shopping bag with quantity controls and browser-side persistence.
 - Olive, an AI food guide powered by Google Gemini, for menu questions, recommendations and bag management.
-- Supabase customer accounts with sign-up, sign-in, password reset, profile details, saved addresses and preferences.
+- Supabase customer accounts with sign-up, sign-in, password reset, profile details and preferences.
 - Customer order history through a secured Supabase Edge Function.
 - Dine-in ordering on the website and mobile app, with payment at the reception counter.
 
@@ -111,6 +111,8 @@ The customer site can be previewed locally. Olive still requires the Vercel chat
 │   └── chat.mjs
 ├── supabase/
 │   ├── schema.sql
+│   ├── migrations/
+│   │   └── 20261214_dine_in_counter_orders.sql
 │   ├── SETUP.md
 │   └── functions/
 │       └── restaurant-orders/

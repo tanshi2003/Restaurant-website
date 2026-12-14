@@ -32,13 +32,13 @@ The function uses a request-scoped `@supabase/supabase-js` client. It verifies t
 
 Keep JWT verification enabled. Browser requests include the public Publishable key in `apikey` and the user's access token in `Authorization`.
 
-## Mobile COD order placement
+## Dine-in counter ordering
 
-The Edge Function accepts authenticated mobile order requests with `paymentMethod: "cod"` only. It rejects other payment methods until an online payment provider is integrated. The database function calculates order totals using the prices stored in `menu_items`, checks menu availability and requires the signed-in user's ID to match the order owner.
+The Edge Function accepts authenticated dine-in order requests from both the website and mobile app. Requests use `orderType: "dine_in"` and `paymentMethod: "counter"`, with an optional table number. The database calculates totals using prices stored in `menu_items`, checks menu availability, stores `order_type = dine_in`, and requires the signed-in user ID to match the order owner. The delivery fee is zero. Home delivery is not available through checkout; customers must call the restaurant.
 
-The GitHub Pages website keeps its own checkout submission disabled in `config.js`. No online payment is collected by either client.
+The website and mobile app use the same order service. Online payment is not integrated. The customer receives an order reference and pays at the reception counter.
 
-Before public launch, confirm menu prices, delivery coverage, operating hours, cancellation/refund policy and fulfilment. The current database stores orders and customers can see their own history, but an owner/staff order dashboard and automatic restaurant alerts are not connected yet. Build and test that restaurant-side workflow before promoting the app to customers.
+Before public launch, confirm menu prices, table numbering, operating hours and cancellation policy. The database stores orders and customers can see their own history, but an owner/staff order queue and automatic restaurant alerts are not connected yet. Staff will not be notified automatically. Build and test that restaurant-side workflow before promoting QR ordering to customers.
 
 ## Testing
 

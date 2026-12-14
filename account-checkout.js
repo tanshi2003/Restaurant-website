@@ -18,6 +18,7 @@
   let accountUser = null;
   let accountMode = "signin";
   let pendingCheckout = false;
+  let accountRecoveryMode = false;
   let ordersRequest = 0;
 
   function message(node, text, isError) {
@@ -81,7 +82,6 @@
     document.getElementById("authName").required = signup;
     document.getElementById("authPhone").required = signup;
     document.getElementById("authPassword").autocomplete = signup ? "new-password" : "current-password";
-    document.getElementById("authTitle");
     document.getElementById("accountTitle").textContent = signup ? "Create your account" : "Welcome back";
     document.getElementById("accountSubtitle").textContent = signup
       ? "A few details, then your favourite dishes are only a sign-in away."
@@ -98,8 +98,10 @@
 
   function accountRender() {
     const signedIn = Boolean(accountUser);
-    authView.hidden = signedIn;
-    profileView.hidden = !signedIn;
+    const recoveryView = document.getElementById("recoveryView");
+    if (recoveryView) recoveryView.hidden = !accountRecoveryMode;
+    authView.hidden = signedIn || accountRecoveryMode;
+    profileView.hidden = !signedIn || accountRecoveryMode;
     if (signedIn) {
       const meta = accountUser.user_metadata || {};
       document.getElementById("accountTitle").textContent = "Your account";
@@ -133,8 +135,13 @@
       if (error) console.warn("Could not restore customer session:", error.message);
       accountSetUser(data?.session?.user || null);
     }).catch(error => console.warn("Customer session restore failed:", error));
-    accountClient.auth.onAuthStateChange((_event, session) => {
+    accountClient.auth.onAuthStateChange((event, session) => {
       accountSetUser(session?.user || null);
+      if (event === "PASSWORD_RECOVERY") {
+        accountRecoveryMode = true;
+        accountOpen();
+        document.getElementById("recoveryPassword").focus();
+      }
     });
   } else {
     updateAccountButton();
@@ -353,6 +360,35 @@
       await accountSetUser(null);
       setAuthMode("signin");
       message(authMessage, "You have been signed out.", false);
+    }
+  });
+
+
+  document.getElementById("recoveryForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    const password = document.getElementById("recoveryPassword").value;
+    const confirmation = document.getElementById("recoveryPasswordConfirm").value;
+    if (password.length < 8) {
+      message(authMessage, "Use a password with at least 8 characters.", true);
+      return;
+    }
+    if (password !== confirmation) {
+      message(authMessage, "The passwords do not match.", true);
+      return;
+    }
+    const button = event.submitter;
+    if (button) button.disabled = true;
+    try {
+      const { error } = await accountClient.auth.updateUser({ password });
+      if (error) throw error;
+      accountRecoveryMode = false;
+      document.getElementById("recoveryForm").reset();
+      accountRender();
+      message(authMessage, "Your password has been updated. You can keep ordering.", false);
+    } catch (error) {
+      message(authMessage, error.message || "Your password could not be updated.", true);
+    } finally {
+      if (button) button.disabled = false;
     }
   });
 

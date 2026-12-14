@@ -3,7 +3,6 @@ import { Image } from "expo-image";
 import { ScrollView, StyleSheet, Text, View, Pressable } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { theme } from "@/constants/theme";
-import { OliveButton } from "@/components/OliveButton";
 import { DishCard } from "@/components/DishCard";
 import { menuItems } from "@/data/menu";
 import { useCartStore } from "@/store/cart";
@@ -22,9 +21,6 @@ export default function HomeScreen() {
       <View style={styles.nav}>
         <Text style={styles.brand}>saffron<Text style={styles.amp}>&</Text>stone.</Text>
         <View style={styles.navActions}>
-          <Link href="/olive" asChild>
-            <Pressable style={styles.iconButton}><Ionicons name="sparkles" size={19} color={theme.colors.green} /></Pressable>
-          </Link>
           <Pressable onPress={() => router.push("/(tabs)/bag")} style={styles.iconButton}>
             <Ionicons name="bag-handle-outline" size={19} color={theme.colors.green} />
           </Pressable>

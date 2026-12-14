@@ -14,8 +14,9 @@ type Order = {
   order_status: string;
   payment_status: string;
   payment_method: string;
+  order_type?: string;
+  table_number?: string | null;
   total: number;
-  delivery_address: string;
   order_items: OrderItem[] | null;
 };
 
@@ -84,8 +85,9 @@ export default function OrdersScreen() {
             <View><Text style={styles.orderId}>Order #{order.id.slice(-8).toUpperCase()}</Text><Text style={styles.date}>{new Date(order.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</Text></View>
             <Text style={styles.status}>{String(order.order_status || "received").replace(/_/g, " ")}</Text>
           </View>
+          {!!order.table_number && <Text style={styles.date}>Table {order.table_number}</Text>}
           <Text style={styles.items}>{(order.order_items || []).map((item) => item.quantity + " × " + item.item_name).join(", ") || "Order details"}</Text>
-          <View style={styles.orderBottom}><Text style={styles.payment}>{order.payment_method === "cod" ? "Cash on delivery" : "Online payment not collected"}</Text><Text style={styles.total}>{formatPrice(order.total)}</Text></View>
+          <View style={styles.orderBottom}><Text style={styles.payment}>{order.payment_method === "counter" ? "Pay at reception counter" : order.payment_method === "cod" ? "Cash on delivery (previous order)" : "Online payment not collected"}</Text><Text style={styles.total}>{formatPrice(order.total)}</Text></View>
         </View>
       ))}
     </ScrollView>

@@ -6,6 +6,7 @@ import { theme } from "@/constants/theme";
 import { menuItems } from "@/data/menu";
 import { useCartStore } from "@/store/cart";
 import { formatPrice, imageUrl } from "@/utils/format";
+import { DishCard } from "@/components/DishCard";
 
 export default function BagScreen() {
   const items = useCartStore((state) => state.items);
@@ -16,6 +17,35 @@ export default function BagScreen() {
     quantity
   })).filter((row) => row.dish);
   const subtotal = rows.reduce((sum, row) => sum + (row.dish?.price || 0) * row.quantity, 0);
+  const cartDishes = rows.map((row) => row.dish).filter(Boolean);
+  const cartText = cartDishes.map((dish) => [dish?.name, dish?.category, dish?.section, dish?.subcategory, dish?.cuisine, dish?.keywords].filter(Boolean).join(" ").toLowerCase()).join(" ");
+  const hasDessert = /dessert|sweet|cake|ice cream|brownie|pastry|gulab|kulfi|waffle/.test(cartText);
+  const hasDrink = /beverage|drink|coffee|tea|juice|shake|lassi|mojito/.test(cartText);
+  const hasMain = /main course|biryani|rice|curry|paneer|dal|pasta|noodle|pizza|burger|wrap|thali/.test(cartText);
+  const hasSide = /starter|side|fries|naan|bread|raita|salad|dip|soup/.test(cartText);
+  const recommendations = menuItems
+    .filter((dish) => !items[dish.id] && dish.diet !== "unknown")
+    .map((dish) => {
+      const text = [dish.name, dish.category, dish.section, dish.subcategory, dish.cuisine, dish.keywords, dish.description].filter(Boolean).join(" ").toLowerCase();
+      const dessert = /dessert|sweet|cake|ice cream|brownie|pastry|gulab|kulfi|waffle/.test(text);
+      const drink = /beverage|drink|coffee|tea|juice|shake|lassi|mojito/.test(text);
+      const side = /starter|side|fries|naan|bread|raita|salad|dip|soup/.test(text);
+      const main = /main course|biryani|rice|curry|paneer|dal|pasta|noodle|pizza|burger|wrap|thali/.test(text);
+      let score = 0;
+      if (hasMain && !hasDessert && dessert) score += 7;
+      if (hasMain && !hasDrink && drink) score += 5;
+      if (hasMain && !hasSide && side) score += 4;
+      if (hasSide && !hasMain && main) score += 3;
+      if (hasDessert && !hasDrink && drink) score += 4;
+      if (hasDrink && !hasDessert && dessert) score += 2;
+      if (!hasMain && main) score += 1;
+      if (cartDishes.some((cartDish) => cartDish?.cuisine && dish.cuisine === cartDish.cuisine)) score += 1;
+      return { dish, score };
+    })
+    .filter((entry) => entry.score > 0)
+    .sort((a, b) => b.score - a.score || a.dish.price - b.dish.price)
+    .slice(0, 6)
+    .map((entry) => entry.dish);
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
@@ -46,6 +76,27 @@ export default function BagScreen() {
               </View>
             </View>
           ))}
+          {recommendations.length > 0 ? (
+            <View style={styles.recommendations}>
+              <Text style={styles.recommendationEyebrow}>A LITTLE SOMETHING EXTRA</Text>
+              <Text style={styles.recommendationTitle}>Complete your meal</Text>
+              <Text style={styles.recommendationSubtitle}>Picked to complement everything in your bag.</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.recommendationList}>
+                {recommendations.map((dish) => (
+                  <View key={dish.id} style={styles.recommendationCard}>
+                    <DishCard
+                      dish={dish}
+                      compact
+                      quantity={0}
+                      onAdd={() => setQuantity(dish.id, 1)}
+                      onQuantityChange={(quantity) => setQuantity(dish.id, quantity)}
+                      onPress={() => router.push({ pathname: "/dish/[id]", params: { id: String(dish.id) } })}
+                    />
+                  </View>
+                ))}
+              </ScrollView>
+            </View>
+          ) : null}
           <View style={styles.summary}>
             <Text style={styles.summaryTitle}>Order summary</Text>
             <Line label="Subtotal" value={formatPrice(subtotal)} />
@@ -89,6 +140,12 @@ const styles = StyleSheet.create({
   qtyNumber: { color: theme.colors.ink, fontWeight: "800", fontSize: 12 },
   remove: { marginLeft: "auto" },
   removeText: { color: theme.colors.danger, fontSize: 10, fontWeight: "700" },
+  recommendations: { marginTop: 18, marginBottom: 6 },
+  recommendationEyebrow: { color: theme.colors.orange, fontSize: 9, fontWeight: "900", letterSpacing: 1.5 },
+  recommendationTitle: { color: theme.colors.ink, fontFamily: "serif", fontSize: 23, fontWeight: "700", marginTop: 4 },
+  recommendationSubtitle: { color: theme.colors.muted, fontSize: 11, marginTop: 4, marginBottom: 12 },
+  recommendationList: { gap: 10, paddingRight: 4 },
+  recommendationCard: { width: 205 },
   summary: { backgroundColor: theme.colors.white, borderWidth: 1, borderColor: theme.colors.line, borderRadius: theme.radius.lg, padding: 17, marginTop: 10 },
   summaryTitle: { fontFamily: "serif", color: theme.colors.ink, fontSize: 20, fontWeight: "700", marginBottom: 12 },
   line: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 6 },

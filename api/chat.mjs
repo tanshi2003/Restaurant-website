@@ -110,7 +110,8 @@ function fallbackReply(actions,cart){
  if(actions.some(x=>x.type==="set_cart_quantity"))return"Your bag quantities are updated.";
  if(actions.some(x=>x.type==="remove_from_cart"))return"Done, I've removed that from your bag.";
  if(actions.some(x=>x.type==="show_cart"))return cart.length?"Here's your bag: "+cart.map(x=>x.quantity+" × "+x.name).join(", ")+".":"Your bag is empty. Tell me what you'd like and I'll add it.";
- if(actions.some(x=>x.type==="open_checkout"))return "I've opened checkout. Sign in to place your order and choose your payment method.";\n return"I can find dishes, explain the menu and manage your bag. What would you like?";
+ if(actions.some(x=>x.type==="open_checkout"))return "I've opened checkout. You can review your bag and details; order placement is currently disabled on this site.";
+ return"I can find dishes, explain the menu and manage your bag. What would you like?";
 }
 export default{
  async fetch(request){

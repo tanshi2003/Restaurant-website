@@ -378,7 +378,7 @@ html[data-theme="dark"] .resend-confirmation{color:#edb078}
     <form id="checkoutForm">
       <div class="formgrid">
         <div class="field"><label for="checkoutName">Full name</label><input id="checkoutName" name="name" required autocomplete="name" placeholder="Your name"></div>
-        <div class="field"><label for="checkoutPhone">Phone number</label><input id="checkoutPhone" name="phone" required type="tel" pattern="[0-9+() -]{8,18}" autocomplete="tel" placeholder="+91"></div>
+        <div class="field"><label for="checkoutPhone">Phone number</label><input id="checkoutPhone" name="phone" required type="tel" minlength="8" maxlength="24" inputmode="tel" autocomplete="tel" placeholder="+91" aria-describedby="checkoutPhoneHint"><small id="checkoutPhoneHint" class="checkout-hint">Enter 10 to 15 digits, including your country code if needed.</small></div>
         <div class="field full"><label for="checkoutAddress">Delivery address</label><textarea id="checkoutAddress" name="address" required minlength="10" rows="2" autocomplete="street-address" placeholder="House, street, area, landmark"></textarea></div>
         <div class="field full">
           <label>Choose a payment preference</label>

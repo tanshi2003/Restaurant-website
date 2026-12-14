@@ -6,3 +6,10 @@
 # Node and Vercel local artifacts
 node_modules/
 .vercel/
+
+# Expo / React Native build output
+.expo/
+dist/
+web-build/
+mobile/android/
+mobile/ios/

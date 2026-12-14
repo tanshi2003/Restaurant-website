@@ -15,8 +15,9 @@ const sourceItems = sandbox.window.MENU_ITEMS;
 if (!Array.isArray(sourceItems) || !sourceItems.length) throw new Error("menu-data.js did not expose MENU_ITEMS.");
 
 const rows = sourceItems
-  .filter(item => item && item.id && item.name && Number.isSafeInteger(Number(item.price)) &&
-    item.price >= 0 && item.imageStatus === "ready" && item.available !== false)
+  .filter(item => item && item.id && item.name && item.diet !== "nonveg" &&
+    Number.isSafeInteger(Number(item.price)) && item.price >= 0 &&
+    item.imageStatus === "ready" && item.available !== false)
   .map(item => ({
     id: Number(item.id),
     name: String(item.name).slice(0, 160),

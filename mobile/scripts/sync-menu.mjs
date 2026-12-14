@@ -14,21 +14,10 @@ if (start < 0 || end < 0) {
 }
 
 const allItems = JSON.parse(source.slice(start, end + 1));
-const hiddenCategories = new Set([
-  "Sushi & Asian",
-  "Seafood",
-  "Extras & Add-ons",
-  "Kids",
-  "Café & Fast Food",
-  "Café Favourites"
-]);
-
 const visibleItems = allItems
   .filter((dish) =>
-    dish.diet !== "nonveg" &&
     dish.imageStatus === "ready" &&
-    dish.available !== false &&
-    !hiddenCategories.has(dish.cat)
+    dish.available !== false
   )
   .map((dish) => ({
     id: dish.id,
@@ -37,7 +26,7 @@ const visibleItems = allItems
     cuisine: dish.cuisine || "",
     section: dish.section || "",
     price: dish.price,
-    diet: dish.diet === "veg" ? "veg" : "unknown",
+    diet: ["veg", "nonveg", "unknown"].includes(dish.diet) ? dish.diet : "unknown",
     description: dish.desc || "",
     image: dish.img,
     tag: dish.tag || ""

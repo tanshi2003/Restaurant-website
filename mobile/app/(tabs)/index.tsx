@@ -14,6 +14,8 @@ const featured = [20, 39, 67, 1028].map((id) => menuItems.find((dish) => dish.id
 
 export default function HomeScreen() {
   const addItem = useCartStore((state) => state.addItem);
+  const setQuantity = useCartStore((state) => state.setQuantity);
+  const cartItems = useCartStore((state) => state.items);
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -60,7 +62,7 @@ export default function HomeScreen() {
       <View style={styles.featuredGrid}>
         {featured.map((dish) => dish ? (
           <View key={dish.id} style={styles.featuredCell}>
-            <DishCard dish={dish} compact onAdd={() => addItem(dish.id)} onPress={() => router.push({ pathname: "/dish/[id]", params: { id: String(dish.id) } })} />
+            <DishCard dish={dish} compact quantity={cartItems[dish.id] || 0} onQuantityChange={(quantity) => setQuantity(dish.id, quantity)} onAdd={() => addItem(dish.id)} onPress={() => router.push({ pathname: "/dish/[id]", params: { id: String(dish.id) } })} />
           </View>
         ) : null)}
       </View>

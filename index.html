@@ -519,7 +519,7 @@ function applyOliveActions(actions){
  }
  if(failed.length)bubble("I couldn't add these because they are unavailable: "+failed.join(", ")+". Choose one of the available menu suggestions instead.","error");
 }
-const oliveShownDishIds=new Set();
+const oliveShownDishIds=new Map();
 function updateOliveSuggestionControls(card,dish){
  const controls=card.querySelector(".chat-suggestion-controls");
  if(!controls)return;
@@ -539,16 +539,17 @@ function updateOliveSuggestionControls(card,dish){
   controls.append(add);
  }
 }
-function renderOliveSuggestions(items){
+function renderOliveSuggestions(items,queryKey=""){
+ const shownForQuery=oliveShownDishIds.get(queryKey)||new Set();
  const unique=new Map();
  for(const item of items||[])if(!unique.has(Number(item.id)))unique.set(Number(item.id),item);
- const list=[...unique.values()].filter(item=>getDishById(item.id)&&!oliveShownDishIds.has(Number(item.id))).slice(0,8);
+ const list=[...unique.values()].filter(item=>getDishById(item.id)&&!shownForQuery.has(Number(item.id))).slice(0,8);
  if(!list.length)return[];
  const wrap=document.createElement("div");wrap.className="chat-suggestions";
  const shownNames=[];
  for(const item of list){
   const dish=getDishById(item.id);if(!dish)continue;
-  oliveShownDishIds.add(Number(dish.id));shownNames.push(dish.name);
+  shownForQuery.add(Number(dish.id));shownNames.push(dish.name);
   const row=document.createElement("article");row.className="chat-suggestion";row.dataset.dishId=String(dish.id);
   const image=document.createElement("img");image.src=dish.img;image.alt=dish.name;image.loading="lazy";
   image.onerror=()=>{image.onerror=null;image.src="assets/dishes/image-pending.svg"};
@@ -561,6 +562,7 @@ function renderOliveSuggestions(items){
   updateOliveSuggestionControls(row,dish);
  }
  if(!wrap.childElementCount)return[];
+ oliveShownDishIds.set(queryKey,shownForQuery);
  msgs.appendChild(wrap);msgs.scrollTop=msgs.scrollHeight;
  return shownNames;
 }
@@ -597,7 +599,10 @@ async function sendChat(text){
   if(!response.ok){const error=new Error(data.error||"Olive returned HTTP "+response.status);error.status=response.status;error.payload=data;throw error;}
   const reply=String(data.reply||"I couldn’t put together an answer just yet. Try asking about a dish or cuisine.").slice(0,1800);
   typing.remove();applyOliveActions(data.actions||[]);bubble(reply,"assistant");
-  const shownNames=!(data.actions||[]).length?renderOliveSuggestions(data.suggestions||[]):[];
+  const previousUserText=chatHistory.filter(turn=>turn.role==="user").slice(-1)[0]?.text||"";
+  const isShowMore=/^(show more|show me more|more options|more dishes|see more|another few|more please|more of these)$/i.test(message);
+  const suggestionKey=(isShowMore&&previousUserText?previousUserText:message).toLowerCase().replace(/\\s+/g," ").trim();
+  const shownNames=!(data.actions||[]).length?renderOliveSuggestions(data.suggestions||[],suggestionKey):[];
   const historyReply=[reply,...(shownNames.length?["Menu cards shown: "+shownNames.join("; ")]:[])].join("\n");
   chatHistory.push({role:"user",text:message},{role:"model",text:historyReply});saveOliveSession();
   setChatStatus("AI food guide · online","online");chatHealthChecked=true;

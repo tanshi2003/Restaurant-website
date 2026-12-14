@@ -8,10 +8,14 @@ type Props = {
   dish: MenuDish;
   onPress?: () => void;
   onAdd: () => void;
+  onQuantityChange?: (quantity: number) => void;
+  quantity?: number;
   compact?: boolean;
 };
 
-export function DishCard({ dish, onPress, onAdd, compact = false }: Props) {
+export function DishCard({ dish, onPress, onAdd, onQuantityChange, quantity = 0, compact = false }: Props) {
+  const quantityControls = quantity > 0 && onQuantityChange;
+
   return (
     <Pressable onPress={onPress} style={[styles.card, compact && styles.compact]}>
       <Image
@@ -29,10 +33,34 @@ export function DishCard({ dish, onPress, onAdd, compact = false }: Props) {
           <Text numberOfLines={2} style={styles.description}>{dish.description}</Text>
         )}
         <View style={styles.footer}>
-          <Text style={styles.diet}>{dish.diet === "unknown" ? "Check with kitchen" : "● Vegetarian"}</Text>
-          <Pressable onPress={(event) => { event.stopPropagation(); onAdd(); }} style={styles.addButton}>
-            <Text style={styles.addText}>Add +</Text>
-          </Pressable>
+          <Text style={styles.diet}>
+            {dish.diet === "unknown" ? "Check with kitchen" : dish.diet === "nonveg" ? "● Non-vegetarian" : "● Vegetarian"}
+          </Text>
+          {quantityControls ? (
+            <View style={styles.quantityControl}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={"Decrease " + dish.name}
+                onPress={(event) => { event.stopPropagation(); onQuantityChange(Math.max(0, quantity - 1)); }}
+                style={styles.quantityButton}
+              >
+                <Text style={styles.quantityButtonText}>−</Text>
+              </Pressable>
+              <Text style={styles.quantityValue}>{quantity}</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={"Increase " + dish.name}
+                onPress={(event) => { event.stopPropagation(); onQuantityChange(Math.min(30, quantity + 1)); }}
+                style={styles.quantityButton}
+              >
+                <Text style={styles.quantityButtonText}>+</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <Pressable onPress={(event) => { event.stopPropagation(); onAdd(); }} style={styles.addButton}>
+              <Text style={styles.addText}>Add +</Text>
+            </Pressable>
+          )}
         </View>
       </View>
     </Pressable>
@@ -58,6 +86,10 @@ const styles = StyleSheet.create({
   description: { color: theme.colors.muted, fontSize: 11, lineHeight: 16, marginTop: 7, minHeight: 32 },
   footer: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 12 },
   diet: { color: theme.colors.muted, fontSize: 10 },
+  quantityControl: { flexDirection: "row", alignItems: "center", gap: 9, backgroundColor: theme.colors.greenSoft, borderRadius: 999, paddingHorizontal: 5, paddingVertical: 4 },
+  quantityButton: { width: 25, height: 25, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: theme.colors.green },
+  quantityButtonText: { color: theme.colors.white, fontWeight: "900", fontSize: 16, lineHeight: 19 },
+  quantityValue: { color: theme.colors.green, fontSize: 12, fontWeight: "900", minWidth: 10, textAlign: "center" },
   addButton: { backgroundColor: theme.colors.greenSoft, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
   addText: { color: theme.colors.green, fontWeight: "800", fontSize: 11 }
 });

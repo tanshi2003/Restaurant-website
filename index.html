@@ -501,7 +501,7 @@ if(chatStatus)chatStatus.addEventListener("click",()=>checkOliveHealth(true));
 function bubble(txt,who){let el=document.createElement("div");el.className="bubble "+(who||"");el.textContent=txt;msgs.appendChild(el);msgs.scrollTop=msgs.scrollHeight;return el}
 function restoreOliveSession(){chatHistory.forEach(m=>bubble(m.text,m.role==="user"?"user":"assistant"))}
 restoreOliveSession();
-function getOliveCatalog(){return dishes.filter(isMenuDishVisible).map(d=>({id:d.id,name:d.name,cat:d.cat,cuisine:d.cuisine,section:d.section,subcategory:d.subcategory,price:d.price,diet:d.diet,desc:d.desc||"",keywords:d.keywords||"",image:d.img,available:true,imageStatus:d.imageStatus}))}
+function getOliveCatalog(){return dishes.filter(isMenuDishVisible).map(d=>({id:d.id,name:d.name,cat:d.cat,cuisine:d.cuisine,section:d.section,subcategory:d.subcategory,price:d.price,diet:d.diet,desc:d.desc||"",keywords:d.keywords||"",aliases:d.aliases||"",image:d.img,available:true,imageStatus:d.imageStatus}))}
 function getCurrentBag(){return Object.entries(cart).map(([id,quantity])=>({id:Number(id),quantity:Number(quantity)})).filter(x=>x.quantity>0)}
 function openCartFromOlive(){back.classList.add("open");updateCart()}
 function applyOliveActions(actions){

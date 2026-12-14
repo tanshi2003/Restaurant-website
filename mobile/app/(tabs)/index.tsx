@@ -38,7 +38,7 @@ export default function HomeScreen() {
             <Pressable style={styles.primaryButton} onPress={() => router.push("/(tabs)/menu")}>
               <Text style={styles.primaryText}>Explore menu ↗</Text>
             </Pressable>
-            <OliveButton />
+            <Link href="/olive" style={styles.secondaryButton}>Ask Olive ↗</Link>
           </View>
           <Text style={styles.meta}>313 dishes & drinks  ·  11 collections  ·  A little joy in every bite</Text>
         </View>
@@ -92,6 +92,7 @@ const styles = StyleSheet.create({
   subhead: { color: theme.colors.muted, fontSize: 13, lineHeight: 20, marginTop: 13, maxWidth: 320 },
   ctaRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 9, marginTop: 18 },
   primaryButton: { borderRadius: 999, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: theme.colors.green },
+  secondaryButton: { borderRadius: 999, paddingHorizontal: 16, paddingVertical: 12, borderWidth: 1, borderColor: theme.colors.line, color: theme.colors.green, fontSize: 11, fontWeight: "800", overflow: "hidden" },
   primaryText: { color: theme.colors.white, fontWeight: "800", fontSize: 11 },
   meta: { color: theme.colors.muted, fontSize: 10, marginTop: 18 },
   heroImage: { height: 244, width: "100%", borderRadius: 100, marginTop: 22, backgroundColor: theme.colors.paperDeep },

@@ -28,9 +28,13 @@ function filtersFor(text){const t=normalise(text),f={diet:null,maxPrice:null,cat
 function retrieve(message,catalog,history){
  const groups=[];for(const mention of splitMentions(message)){const matches=rankCandidates(mention,catalog);if(matches.length)groups.push({mention,matches:matches.slice(0,6)})}
  const chosen=new Map();for(const g of groups)for(const d of g.matches){const old=chosen.get(d.id);if(!old||d.matchScore>old.matchScore)chosen.set(d.id,d)}
- const recentAssistant=(history||[]).filter(x=>x.role==="model").slice(-3).map(x=>normalise(x.parts?.[0]?.text||"")).join(" ");
- const followup=/\b(add|put|include|order|get|those|them|that|same|both|one|two)\b/i.test(normalise(message));
- if(followup&&recentAssistant){const prior=[];for(const d of catalog){const n=normalise(d.name);if(n.length>3&&recentAssistant.includes(n)){prior.push({...d,matchScore:1});if(!chosen.has(d.id))chosen.set(d.id,{...d,matchScore:1})}}for(const d of prior)groups.push({mention:"previously discussed "+d.name,matches:[d]})}
+ const assistantTurns=(history||[]).filter(x=>x.role==="model");
+ const lastAssistant=normalise(assistantTurns.slice(-1)[0]?.parts?.[0]?.text||"");
+ const recentAssistant=assistantTurns.slice(-3).map(x=>normalise(x.parts?.[0]?.text||"")).join(" ");
+ const affirmative=/^(yes|yeah|yep|yup|sure|okay|ok|please|go ahead|do it|sounds good|absolutely)$/i.test(normalise(message));
+ const followup=affirmative||/\b(add|put|include|order|get|those|them|that|same|both|one|two)\b/i.test(normalise(message));
+ const priorContext=affirmative?lastAssistant:recentAssistant;
+ if(followup&&priorContext){const prior=[];for(const d of catalog){const n=normalise(d.name);if(n.length>3&&priorContext.includes(n)){prior.push({...d,matchScore:1});if(!chosen.has(d.id))chosen.set(d.id,{...d,matchScore:1})}}for(const d of prior)groups.push({mention:"previously discussed "+d.name,matches:[d]})}
  const filters=filtersFor(message);
  const filtered=catalog.filter(d=>{if(filters.diet&&d.diet!==filters.diet)return false;if(filters.maxPrice!==null&&Number(d.price)>filters.maxPrice)return false;if(filters.category&&!normalise(d.cat+" "+d.cuisine+" "+d.section).includes(filters.category))return false;if(filters.spicy&&!/spicy|chilli|chili|hot|schezwan|peri peri/i.test(d.name+" "+d.desc+" "+d.keywords))return false;return true}).sort((a,b)=>Number(a.price)-Number(b.price)).slice(0,24);
  for(const d of filtered)if(!chosen.has(d.id))chosen.set(d.id,{...d,matchScore:.51});
@@ -92,7 +96,7 @@ function promptFor(retrieval,cart){
  "Act like a real restaurant QR-menu ordering assistant, not a generic chatbot. Customers browse the dine-in menu, add dishes to a bag and place a dine-in order. Understand typos, misspellings, casual requests, Indian English, quantities and follow-up references.",
  "The MENU MATCHES are the only source of truth for currently visible dishes, names, prices and dietary labels. The catalogue excludes hidden, unavailable, non-veg and image-pending items. Never invent dishes, prices, ingredients, stock or order status, and never recommend an item absent from MENU MATCHES.",
  "When spelling is unclear, match against the current MENU MATCHES and use a canonical menu item ID only when one result is clearly stronger. Never use remembered examples or general food knowledge as proof that a dish is available.",
- "When a customer clearly wants a dish added (add/order/get/bring/I want/can I have), call add_items_to_cart and respect quantities. For multiple requested dishes, add each exact match.",
+ "When a customer clearly wants a dish added (add/order/get/bring/I want/can I have), call add_items_to_cart and respect quantities. A clear affirmative reply such as yes, sure or go ahead directly after you ask whether to add the dishes means add the dishes you just suggested. For multiple requested dishes, add each exact match.",
  "If several similar dishes match an ambiguous phrase such as 'burger', ask the customer to choose. Never silently substitute or add a random item.",
  "Recommendations are not orders. Do not add suggested dishes unless the customer explicitly asked you to add/order them. If there is no reliable match, say you could not find that item in the current menu and ask whether the customer wants suggestions from available items. Never substitute silently.",
  "Use set_cart_quantity, remove_cart_items and show_cart to operate on the current bag. Use open_checkout only when asked. Browser code applies validated actions.",
@@ -136,12 +140,17 @@ export default{
   const retrieval=retrieve(lastUser,catalog,history),model=modelName(),controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),28000);
   try{
-   const upstream=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{
-    method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},
-    body:JSON.stringify({systemInstruction:{parts:[{text:promptFor(retrieval,cart)}]},contents:history,tools:[{functionDeclarations:TOOLS}],toolConfig:{functionCallingConfig:{mode:"AUTO"}},generationConfig:{maxOutputTokens:900}}),
-    signal:controller.signal
-   });
-   const result=await upstream.json().catch(()=>({}));
+   let upstream,result;
+   for(let attempt=0;attempt<2;attempt++){
+    upstream=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{
+     method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},
+     body:JSON.stringify({systemInstruction:{parts:[{text:promptFor(retrieval,cart)}]},contents:history,tools:[{functionDeclarations:TOOLS}],toolConfig:{functionCallingConfig:{mode:"AUTO"}},generationConfig:{maxOutputTokens:900}}),
+     signal:controller.signal
+    });
+    result=await upstream.json().catch(()=>({}));
+    if(upstream.ok||![500,502,503,504].includes(upstream.status)||attempt===1)break;
+    await new Promise(resolve=>setTimeout(resolve,400));
+   }
    if(!upstream.ok){
     const status=String(result?.error?.status||""),message=String(result?.error?.message||"");
     if(upstream.status===401||upstream.status===403)return json({code:"API_KEY_REJECTED",error:"Google rejected the Gemini API key. Check its Vercel value and Gemini API permissions."},502,cors||{});

@@ -2,9 +2,9 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 
 const url = String(process.env.SUPABASE_URL || "").replace(/\/+$/, "");
-const key = String(process.env.SUPABASE_SERVICE_ROLE_KEY || "");
+const key = String(process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || "");
 if (!url || !key) {
-  console.error("Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY before running this script.");
+  console.error("Set SUPABASE_URL and SUPABASE_SECRET_KEY before running this script.");
   process.exit(1);
 }
 

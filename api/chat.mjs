@@ -115,7 +115,9 @@ function retrieve(message,catalog,history){
   items,
   groups:groups.map(group=>({mention:group.mention,matches:group.matches.map(d=>({id:d.id,name:d.name,price:d.price,diet:d.diet,score:d.matchScore}))})),
   hasRelevantContext:groups.length>0||hasFilters||showMore||affirmative,
-  isRecommendation:hasFilters||showMore
+  isRecommendation:hasFilters||showMore,
+  isFollowup:followup,
+  isShowMore:showMore
  };
 }
 function cleanCatalog(raw){
@@ -263,7 +265,7 @@ export default{
    const actions=validateCalls(parts,catalog,retrieval,cart);
    const textReply=parts.filter(p=>typeof p.text==="string").map(p=>p.text).join("").trim();
    const reply=(rawCalls.length?(actions.length?fallbackReply(actions,cart):"I couldn't safely match that request to an available dish or a current bag item. Tell me the dish name, or choose one of the suggestions below."):textReply||fallbackReply(actions,cart)).slice(0,1800);
-   const suggestions=retrieval.hasRelevantContext?retrieval.items.slice(0,8).map(d=>({id:d.id,name:d.name,price:d.price,diet:d.diet,category:d.category,description:d.description,image:d.image,matchScore:d.matchScore})):[]; 
+   const suggestions=retrieval.hasRelevantContext&&(!retrieval.isFollowup||retrieval.isShowMore)?retrieval.items.slice(0,8).map(d=>({id:d.id,name:d.name,price:d.price,diet:d.diet,category:d.category,description:d.description,image:d.image,matchScore:d.matchScore})):[]; 
    return json({reply,actions,suggestions,model:result?.modelVersion||model,turn:{toolCalls:rawCalls.length,matchedMenuItems:retrieval.items.length}},200,cors||{});
   }catch(error){
    if(error?.name==="AbortError")return json({code:"GEMINI_TIMEOUT",error:"Olive took too long to answer. Please try again."},504,cors||{});

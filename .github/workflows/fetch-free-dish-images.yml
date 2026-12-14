@@ -1,7 +1,5 @@
 name: Source free dish photos
 on:
-  # One-time backfill trigger: editing this workflow starts a full retry.
-  # The paths filter prevents the generated menu/assets commit from looping.
   push:
     branches: [main]
     paths:
@@ -33,10 +31,6 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:

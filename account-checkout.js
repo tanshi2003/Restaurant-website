@@ -138,6 +138,33 @@
     ]);
   }
 
+  function authRedirectUrl() {
+    const url = new URL(window.location.href);
+    url.search = "";
+    url.hash = "";
+    return url.origin + url.pathname;
+  }
+
+  function authCallbackParams() {
+    const hash = new URLSearchParams(String(window.location.hash || "").replace(/^#/, ""));
+    const query = new URLSearchParams(window.location.search);
+    return {
+      type: hash.get("type") || query.get("type") || "",
+      errorCode: hash.get("error_code") || query.get("error_code") || ""
+    };
+  }
+
+  function cleanAuthCallbackUrl() {
+    if (window.location.hash || window.location.search) {
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+  }
+
+  function showResendConfirmation(show) {
+    const button = document.getElementById("resendConfirmation");
+    if (button) button.hidden = !show;
+  }
+
   const publishableKey = String(config.supabasePublishableKey || config.supabaseAnonKey || "").trim();
 
   function configured() {
@@ -190,8 +217,8 @@
     document.getElementById("authPassword").autocomplete = signup ? "new-password" : "current-password";
     document.getElementById("accountTitle").textContent = signup ? "Create your account" : "Welcome back";
     document.getElementById("accountSubtitle").textContent = signup
-      ? "A few details, then your favourite dishes are only a sign-in away."
-      : "Sign in to place an order, save your details and see your order history.";
+      ? "Join us to save your delivery details and keep every order in one place."
+      : "Sign in for saved addresses, easier ordering and your order history.";
     document.getElementById("authSubmit").textContent = signup ? "Create account" : "Sign in";
     document.getElementById("signInTab").classList.toggle("active", !signup);
     document.getElementById("signUpTab").classList.toggle("active", signup);
@@ -199,6 +226,7 @@
     document.getElementById("authModeToggle").textContent = signup
       ? "Already have an account? Sign in"
       : "New here? Create an account";
+    showResendConfirmation(false);
     message(authMessage, "");
   }
 
@@ -237,6 +265,7 @@
   async function accountSetUser(user) {
     const changed = (accountUser && accountUser.id) !== (user && user.id);
     accountUser = user || null;
+    if (accountUser) showResendConfirmation(false);
     updateAccountButton();
     if (accountModal.classList.contains("open")) accountRender();
     if (accountUser && pendingCheckout) {
@@ -249,16 +278,48 @@
   }
 
   if (accountClient) {
+    const authCallback = authCallbackParams();
+    let confirmationHandled = false;
+
+    const handleSignupConfirmation = () => {
+      if (confirmationHandled) return;
+      confirmationHandled = true;
+      accountOpen();
+      setAuthMode("signin");
+      showResendConfirmation(false);
+      message(authMessage, "Your email is confirmed. Welcome to Saffron & Stone!", false);
+      cleanAuthCallbackUrl();
+    };
+
+    const handleConfirmationError = () => {
+      if (confirmationHandled) return;
+      confirmationHandled = true;
+      accountOpen();
+      setAuthMode("signin");
+      showResendConfirmation(true);
+      message(authMessage, "That confirmation link has expired or has already been used. Request a fresh link below.", true);
+      cleanAuthCallbackUrl();
+    };
+
     accountClient.auth.getSession().then(({ data, error }) => {
       if (error) console.warn("Could not restore customer session:", error.message);
-      accountSetUser(data?.session?.user || null);
+      const session = data?.session || null;
+      accountSetUser(session?.user || null);
+      if (authCallback.errorCode) {
+        handleConfirmationError();
+      } else if (authCallback.type === "signup" && session?.user) {
+        handleSignupConfirmation();
+      }
     }).catch(error => console.warn("Customer session restore failed:", error));
+
     accountClient.auth.onAuthStateChange((event, session) => {
       accountSetUser(session?.user || null);
       if (event === "PASSWORD_RECOVERY") {
         accountRecoveryMode = true;
         accountOpen();
         document.getElementById("recoveryPassword").focus();
+      } else if (event === "SIGNED_IN" && authCallback.type === "signup" && session?.user) {
+        handleSignupConfirmation();
       }
     });
   } else {
@@ -415,7 +476,7 @@
         const { data, error } = await accountClient.auth.signUp({
           email, password,
           options: {
-            emailRedirectTo: window.location.origin + window.location.pathname,
+            emailRedirectTo: authRedirectUrl(),
             data: { full_name: name, phone: phone, address: "" }
           }
         });
@@ -424,20 +485,64 @@
           await accountSetUser(data.session.user);
           message(authMessage, "Your account is ready. Welcome to Saffron & Stone!", false);
         } else {
-          message(authMessage, "Your account has been created. Check your email and confirm your address before signing in.", false);
           setAuthMode("signin");
+          showResendConfirmation(true);
+          message(authMessage, "We've sent a confirmation email. Open the latest message and confirm your address before signing in.", false);
         }
       } else {
         const { data, error } = await accountClient.auth.signInWithPassword({ email, password });
         if (error) throw error;
         await accountSetUser(data.user);
-        message(authMessage, "You are signed in. Let's get your order started.", false);
+        showResendConfirmation(false);
+        message(authMessage, "Welcome back. Your Saffron & Stone account is ready.", false);
       }
     } catch (error) {
-      message(authMessage, error.message || "We could not complete sign-in. Please try again.", true);
+      const code = String(error && error.code || "");
+      const detail = String(error && error.message || "");
+      if (code === "email_not_confirmed" || /email not confirmed/i.test(detail)) {
+        setAuthMode("signin");
+        showResendConfirmation(true);
+        message(authMessage, "Your email is not confirmed yet. Open the latest confirmation email or send a fresh link below.", true);
+      } else if (code === "user_already_exists" || /already registered|already exists/i.test(detail)) {
+        setAuthMode("signin");
+        showResendConfirmation(true);
+        message(authMessage, "An account already exists for this email. Sign in or resend its confirmation email.", true);
+      } else {
+        message(authMessage, detail || "We could not complete sign-in. Please try again.", true);
+      }
     } finally {
       submit.disabled = false;
       submit.textContent = accountMode === "signup" ? "Create account" : "Sign in";
+    }
+  });
+
+  document.getElementById("resendConfirmation").addEventListener("click", async event => {
+    if (!accountClient) {
+      message(authMessage, "Customer accounts are not connected yet.", true);
+      return;
+    }
+    const email = document.getElementById("authEmail").value.trim();
+    if (!email) {
+      message(authMessage, "Enter your email address first, then resend the confirmation.", true);
+      document.getElementById("authEmail").focus();
+      return;
+    }
+    const button = event.currentTarget;
+    button.disabled = true;
+    button.textContent = "Sending confirmation…";
+    try {
+      const { error } = await accountClient.auth.resend({
+        type: "signup",
+        email,
+        options: { emailRedirectTo: authRedirectUrl() }
+      });
+      if (error) throw error;
+      message(authMessage, "A fresh confirmation email has been sent. Open the newest email and use its link once.", false);
+    } catch (error) {
+      message(authMessage, error.message || "We could not resend the confirmation email. Please try again shortly.", true);
+    } finally {
+      button.disabled = false;
+      button.textContent = "Resend confirmation email";
     }
   });
 
@@ -453,7 +558,7 @@
     }
     try {
       const { error } = await accountClient.auth.resetPasswordForEmail(email, {
-        redirectTo: window.location.origin + window.location.pathname
+        redirectTo: authRedirectUrl()
       });
       if (error) throw error;
       message(authMessage, "Password reset instructions have been sent to your email.", false);
@@ -574,7 +679,7 @@
     button.disabled = true;
     try {
       const { error } = await accountClient.auth.resetPasswordForEmail(accountUser.email, {
-        redirectTo: window.location.origin + window.location.pathname
+        redirectTo: authRedirectUrl()
       });
       if (error) throw error;
       message(authMessage, "A password reset link has been sent to your account email.", false);

@@ -104,7 +104,7 @@ create or replace function public.create_customer_order(
 language plpgsql
 security definer
 set search_path = pg_catalog, public
-as $
+as $$
 declare
   v_order_id uuid := gen_random_uuid();
   v_item jsonb;
@@ -117,6 +117,9 @@ declare
   v_result_items jsonb := '[]'::jsonb;
 begin
   if p_user_id is null then raise exception 'A signed-in customer is required'; end if;
+  if (select auth.uid()) is distinct from p_user_id then
+    raise exception 'You can only create orders for your own account' using errcode = '42501';
+  end if;
   if length(trim(coalesce(p_customer_name, ''))) < 2 then raise exception 'Enter your name'; end if;
   if length(regexp_replace(coalesce(p_customer_phone, ''), '[^0-9]', '', 'g')) < 10 then raise exception 'Enter a valid phone number'; end if;
   if length(trim(coalesce(p_delivery_address, ''))) < 10 then raise exception 'Enter a complete delivery address'; end if;
@@ -142,7 +145,7 @@ begin
 
     select * into v_menu
     from public.menu_items
-    where id = (v_item->>'id')::bigint and available = true
+    where id = (v_item->>'id')::bigint and available = true and diet <> 'nonveg'
     for share;
 
     if not found then raise exception 'A menu item is unavailable. Refresh your bag and try again'; end if;
@@ -179,4 +182,4 @@ end;
 $$;
 
 revoke all on function public.create_customer_order(uuid,text,text,text,text,jsonb) from public, anon, authenticated;
-grant execute on function public.create_customer_order(uuid,text,text,text,text,jsonb) to service_role;
+grant execute on function public.create_customer_order(uuid,text,text,text,text,jsonb) to authenticated, service_role;

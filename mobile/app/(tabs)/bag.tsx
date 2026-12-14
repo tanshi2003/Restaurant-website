@@ -50,7 +50,7 @@ export default function BagScreen() {
             <Text style={styles.summaryTitle}>Order summary</Text>
             <Line label="Subtotal" value={formatPrice(subtotal)} />
             <View style={styles.separator} />
-            <Line label="Total" value={formatPrice(subtotal + delivery)} strong />
+            <Line label="Total" value={formatPrice(subtotal)} strong />
           </View>
           <View style={styles.notice}>
             <Ionicons name="cash-outline" size={18} color={theme.colors.green} />

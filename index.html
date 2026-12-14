@@ -123,13 +123,58 @@
 .payment-choice-tag{margin-left:auto;align-self:flex-start;font-size:8px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#94512d;background:#f9eee5;border-radius:999px;padding:5px 7px}
 @media(max-width:480px){.payment-choices{grid-template-columns:1fr}.payment-choice{padding:11px}}
 
+
+/* Account settings, accessible themes and small-screen layout */
+.profile-summary{display:flex;align-items:center;gap:12px;padding:13px 14px;border:1px solid var(--line);border-radius:14px;background:var(--white)}
+.profile-avatar{display:grid;place-items:center;flex:0 0 46px;width:46px;height:46px;border-radius:50%;background:var(--green2);color:var(--green);font:600 21px "Playfair Display",serif}
+.profile-identity{min-width:0;display:grid;gap:4px}.profile-identity strong{font-size:13px}.profile-identity span{font-size:10px;color:var(--muted);overflow-wrap:anywhere}
+.profile-member-tag{margin-left:auto;font-size:9px;font-weight:700;letter-spacing:.08em;color:var(--green);background:var(--green2);padding:7px 9px;border-radius:999px}
+.profile-tabs{display:flex;gap:5px;overflow-x:auto;padding:5px;background:#f0eee7;border-radius:12px;margin:15px 0;scrollbar-width:thin}
+.profile-tab{flex:1 0 auto;border:0;border-radius:9px;background:transparent;padding:10px 12px;color:var(--muted);font-size:11px;font-weight:700}
+.profile-tab.active{background:var(--white);color:var(--green);box-shadow:0 1px 5px #252b2210}
+.profile-panel[hidden]{display:none}.profile-panel{padding:4px 1px 8px}
+.profile-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:5px 0 12px}
+.profile-panel-heading h4{font:600 20px "Playfair Display",serif;margin:0 0 4px}.profile-panel-heading p{font-size:11px;margin:0;color:var(--muted)}
+.profile-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.profile-field-wide{grid-column:1/-1}
+.settings-hint,.address-form h5{font-size:10px;color:var(--muted);margin:4px 0 10px}.address-form{margin-top:18px;border-top:1px solid var(--line);padding-top:16px}.address-form h5{font-size:13px;color:var(--ink);margin:0 0 7px}
+.address-default-choice,.preference-check{display:flex;align-items:flex-start;gap:9px;font-size:11px;color:var(--ink);line-height:1.45}.address-default-choice input,.preference-check input{accent-color:var(--green);margin-top:2px}
+.saved-addresses{display:grid;gap:9px}.saved-address{border:1px solid var(--line);background:var(--white);border-radius:12px;padding:13px}
+.saved-address-top,.saved-address-actions,.preference-row,.security-card,.security-signout{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.saved-address-top strong{font-size:12px}.saved-address-default{font-size:8px;font-weight:700;color:var(--green);background:var(--green2);padding:5px 7px;border-radius:999px;text-transform:uppercase;letter-spacing:.04em}
+.saved-address p{font-size:11px;color:var(--muted);line-height:1.6;margin:8px 0 10px;white-space:pre-wrap}
+.saved-address-actions{justify-content:flex-start}.saved-address-actions button{border:0;background:transparent;color:var(--green);font-size:10px;font-weight:700;padding:4px 8px 4px 0}
+.saved-address-actions button[data-address-remove]{color:#ad5848}
+.preference-row{padding:12px 0;border-bottom:1px solid var(--line);align-items:center}.preference-row>div,.security-card>div,.security-signout>div{display:grid;gap:4px}.preference-row strong,.security-card strong,.security-signout strong,.preference-check strong{font-size:12px}.preference-row span,.security-card span,.security-signout span,.preference-check small{display:block;font-size:10px;color:var(--muted);line-height:1.45}
+.preference-row select{max-width:180px;border:1px solid var(--line);border-radius:9px;padding:9px;background:var(--white);color:var(--ink);font:inherit;font-size:11px}
+.preference-check{padding:14px 0;border-bottom:1px solid var(--line)}
+.security-card,.security-signout{padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--white);margin:10px 0}
+.security-card .secondary{padding:9px 12px;font-size:10px;white-space:nowrap}.security-signout{background:transparent}
+.account-orders{margin-top:6px}
+html[data-theme="dark"]{color-scheme:dark;--paper:#171c17;--ink:#f2f0e8;--muted:#b5b8ad;--green:#72977a;--green2:#29392d;--orange:#e58b62;--line:#394239;--white:#222a23;--shadow:0 10px 34px #0007}
+html[data-theme="dark"] .announcement{background:#263d2d}
+html[data-theme="dark"] .nav{background:#1b211b;border-color:var(--line)}
+html[data-theme="dark"] .story{background:#252e25}
+html[data-theme="dark"] .menu-search,html[data-theme="dark"] .diet-filter,html[data-theme="dark"] .menu-category-trigger,html[data-theme="dark"] .category-option,html[data-theme="dark"] .category-dialog,html[data-theme="dark"] .dish,html[data-theme="dark"] .drawer,html[data-theme="dark"] .modalbox,html[data-theme="dark"] .account-order,html[data-theme="dark"] .payment-choice,html[data-theme="dark"] .saved-address,html[data-theme="dark"] .security-card{background:var(--white);color:var(--ink);border-color:var(--line)}
+html[data-theme="dark"] .category-icon,html[data-theme="dark"] .account-tabs,html[data-theme="dark"] .profile-tabs,html[data-theme="dark"] .checkout-summary,html[data-theme="dark"] .preference-row select{background:#303b31;color:var(--ink)}
+html[data-theme="dark"] .account-tabs button.active,html[data-theme="dark"] .profile-tab.active{background:#3a473b;color:#f3f2e9}
+html[data-theme="dark"] .field input,html[data-theme="dark"] .field textarea,html[data-theme="dark"] .field select,html[data-theme="dark"] .chatinput input,html[data-theme="dark"] .menu-search input{background:#202820;color:var(--ink);border-color:var(--line)}
+html[data-theme="dark"] .chatbox{background:var(--white);border-color:var(--line)}
+html[data-theme="dark"] .bubble{background:#303a31;color:var(--ink)}
+html[data-theme="dark"] .quick button{background:#273128;color:var(--ink);border-color:var(--line)}
+html[data-theme="dark"] .chat-footnote{background:#202820;color:var(--muted)}
+html[data-theme="dark"] .auth-message{background:#29392d;border-color:#405b45;color:#dcebdd}
+html[data-theme="dark"] .auth-message.error{background:#482d29;border-color:#70483e;color:#ffd9ce}
+@media(max-width:850px){.hero{grid-template-columns:1fr;gap:28px}.heroimg{grid-row:1;width:100%;height:360px}.hero-note{flex-wrap:wrap;gap:16px}.story{grid-template-columns:1fr}.nav{padding:0 4vw}}
+@media(max-width:600px){.announcement{font-size:9px;padding:8px 10px;letter-spacing:.015em}.nav{height:66px;min-height:66px;padding:0 4vw;gap:8px}.brand{font-size:20px;white-space:nowrap}.navright{gap:6px}.navright .pill:not(.account-btn){display:none}.account-btn{display:inline-flex;max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:9px 11px;font-size:10px}.cartbtn{padding:10px 11px;font-size:10px;white-space:nowrap}.hero{padding:28px 5vw 42px;gap:24px}.heroimg{height:260px;border-radius:24px}.stamp{width:76px;height:76px;left:12px;bottom:12px;font-size:11px}.hero h1{font-size:clamp(42px,12vw,56px);letter-spacing:-1.8px;margin:14px 0}.hero p{font-size:13px}.hero-note{font-size:10px;gap:12px}.hero-note>div{flex:1 1 42%}.hero-note b{font-size:12px}.section{padding:44px 5vw}.sectionhead{display:block}.sectionhead p{font-size:12px;margin-top:8px}.menu-toolbar{align-items:stretch;gap:10px}.menu-category-trigger{align-self:flex-start}.diet-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.diet-filter{justify-content:center;padding:10px 7px}.menu-search{width:100%;min-width:0}.menu-grid{grid-template-columns:1fr;gap:14px}.dishimg{height:220px}.story{padding:20px;margin-top:42px;gap:20px}.storyimg{height:220px}.benefits{gap:13px}.footer{padding:34px 5vw;display:grid;gap:10px}.category-dialog{width:100%;max-height:92dvh;padding:18px}.category-grid{grid-template-columns:1fr}.category-option{padding:11px}.account-modal{padding:9px;align-items:end}.accountbox{width:100%;max-height:calc(100dvh - 18px);padding:17px;border-radius:17px;overflow-y:auto}.account-head{margin-bottom:12px}.account-head h3{font-size:26px}.account-head p{font-size:11px}.profile-summary{padding:10px}.profile-avatar{width:40px;height:40px;flex-basis:40px}.profile-member-tag{font-size:7px;padding:6px}.profile-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.profile-tab{padding:9px 5px;font-size:10px}.profile-form-grid{grid-template-columns:1fr}.profile-field-wide{grid-column:auto}.saved-address-top,.preference-row,.security-card,.security-signout{align-items:flex-start;flex-direction:column}.preference-row select{max-width:none;width:100%}.security-card .secondary{white-space:normal}.auth-actions{align-items:stretch}.auth-actions .primary{flex:1}.payment-choices{grid-template-columns:1fr}.chatfab{right:12px;bottom:12px;padding:12px 15px;font-size:10px}.chatbox{right:10px;bottom:70px;width:calc(100% - 20px);height:min(480px,calc(100dvh - 90px))}}
+@media(max-width:380px){.brand{font-size:18px}.account-btn{max-width:90px;padding:8px 9px}.cartbtn{padding:9px 8px}.hero-note>div{flex-basis:100%}}
+
 </style>
 </head>
 <body>
 <div class="announcement">A LITTLE JOY, FRESHLY MADE · FREE DELIVERY ON ORDERS OVER ₹799</div>
 <header class="nav"><a class="brand" href="#" style="text-decoration:none;color:inherit">saffron<span>&</span>stone.</a><nav class="navlinks"><button type="button" data-open-category-picker>Our menu</button><a href="#story">Our story</a><a href="#visit">Find us</a></nav><div class="navright"><button class="pill account-btn" id="accountBtn" type="button">Sign in</button><button class="pill" id="exploreMenuBtn" type="button">Explore menu</button><button class="cartbtn" id="openCart">Your bag <span class="cartcount" id="cartCount">0</span></button></div></header>
 <main>
-<section class="hero"><div class="herocopy"><div class="eyebrow">A modern Indian kitchen · Freshly made</div><h1 class="serif">Good food.<br><em>Good mood.</em><br>Always.</h1><p>Comforting favourites, seasonal plates and little surprises from our kitchen. Made with care, served with a generous side of joy.</p><div class="herobtns"><button class="primary" id="heroExploreMenu" type="button">Explore menu ↗</button><a class="secondary" href="#story">Get to know us</a></div><div class="hero-note"><div><b>431 dishes and drinks</b>something for every craving</div><div><b>17 collections</b>from comfort food to café treats</div><div><b>Olive, your AI guide</b>food help, not guesswork</div></div></div><div class="heroimg"><img src="https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=1200&q=85" alt="Beautifully presented Indian thali"><div class="stamp">made with<br>love & a<br>pinch of joy</div></div></section>
+<section class="hero"><div class="herocopy"><div class="eyebrow">A modern Indian kitchen · Freshly made</div><h1 class="serif">Good food.<br><em>Good mood.</em><br>Always.</h1><p>Comforting favourites, seasonal plates and little surprises from our kitchen. Made with care, served with a generous side of joy.</p><div class="herobtns"><button class="primary" id="heroExploreMenu" type="button">Explore menu ↗</button><a class="secondary" href="#story">Get to know us</a></div><div class="hero-note"><div><b>355 dishes and drinks</b>something for every craving</div><div><b>11 collections</b>from comfort food to café treats</div><div><b>Olive, your AI guide</b>food help, not guesswork</div></div></div><div class="heroimg"><img src="https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=1200&q=85" alt="Beautifully presented Indian thali"><div class="stamp">made with<br>love & a<br>pinch of joy</div></div></section>
 <section class="section" id="menu"><div class="sectionhead"><div><div class="eyebrow">From our kitchen to your table</div><h2 id="menuTitle">Made to make you happy.</h2></div><p>Thoughtful ingredients, big flavours and the kind of food you'll think about tomorrow.</p></div><div class="menu-toolbar">
   <button class="secondary menu-category-trigger" id="browseCategories" type="button">Browse categories ↗</button>
   <div class="diet-filters" id="dietFilters" aria-label="Dietary filter">
@@ -138,7 +183,7 @@
     <button class="diet-filter" type="button" data-diet="nonveg" aria-pressed="false"><span class="nonveg-mark"></span> Non-veg</button>
     <button class="diet-filter" type="button" data-diet="unknown" aria-pressed="false">Check with kitchen</button>
   </div>
-  <label class="menu-search"><span class="sr-only">Search dishes</span><span aria-hidden="true">⌕</span><input id="menuSearch" type="search" placeholder="Search 1,000+ dishes, drinks and desserts…" autocomplete="off"></label>
+  <label class="menu-search"><span class="sr-only">Search dishes</span><span aria-hidden="true">⌕</span><input id="menuSearch" type="search" placeholder="Search dishes, drinks and desserts…" autocomplete="off"></label>
 </div>
 <div class="menu-meta" id="menuMeta" aria-live="polite"></div>
 <div class="menu-grid" id="menuGrid"></div>
@@ -191,20 +236,69 @@
         <button class="auth-link" id="authModeToggle" type="button">New here? Create an account</button>
       </form>
     </div>
-    <div id="profileView" hidden>
-      <div class="account-profile">
-        <h4>Your details</h4>
+    <div id="profileView" hidden class="profile-view">
+      <div class="profile-summary">
+        <div class="profile-avatar" id="profileAvatar">S</div>
+        <div class="profile-identity"><strong id="profileDisplayName">Your profile</strong><span id="profileEmailLabel"></span></div>
+        <span class="profile-member-tag">CUSTOMER</span>
+      </div>
+      <nav class="profile-tabs" aria-label="Account settings" role="tablist">
+        <button class="profile-tab active" type="button" data-profile-tab="details" role="tab" aria-selected="true">Profile</button>
+        <button class="profile-tab" type="button" data-profile-tab="addresses" role="tab" aria-selected="false">Addresses</button>
+        <button class="profile-tab" type="button" data-profile-tab="preferences" role="tab" aria-selected="false">Preferences</button>
+        <button class="profile-tab" type="button" data-profile-tab="orders" role="tab" aria-selected="false">Orders</button>
+        <button class="profile-tab" type="button" data-profile-tab="security" role="tab" aria-selected="false">Security</button>
+      </nav>
+      <section class="profile-panel" data-profile-panel="details" role="tabpanel">
+        <div class="profile-panel-heading"><div><h4>Personal details</h4><p>Keep your contact information up to date.</p></div></div>
         <form id="profileForm" class="account-form">
-          <div class="field"><label for="profileName">Full name</label><input id="profileName" name="name" type="text" autocomplete="name" minlength="2" required></div>
-          <div class="field"><label for="profilePhone">Phone number</label><input id="profilePhone" name="phone" type="tel" autocomplete="tel" placeholder="+91"></div>
-          <div class="field"><label for="profileAddress">Saved delivery address</label><textarea id="profileAddress" name="address" rows="2" placeholder="House, street, area, landmark"></textarea></div>
-          <div class="auth-actions"><button class="primary" type="submit">Save details</button><button class="auth-link" id="signOutBtn" type="button">Sign out</button></div>
+          <div class="profile-form-grid">
+            <div class="field"><label for="profileName">Full name</label><input id="profileName" name="name" type="text" autocomplete="name" minlength="2" required></div>
+            <div class="field"><label for="profilePhone">Phone number</label><input id="profilePhone" name="phone" type="tel" autocomplete="tel" placeholder="+91"></div>
+            <div class="field profile-field-wide"><label for="profileEmail">Email address</label><input id="profileEmail" name="email" type="email" readonly aria-describedby="emailReadOnlyHint"></div>
+          </div>
+          <p id="emailReadOnlyHint" class="settings-hint">Your sign-in email is managed by your account provider.</p>
+          <div class="auth-actions"><button class="primary" type="submit">Save profile</button></div>
         </form>
-      </div>
-      <div class="account-profile">
-        <div class="account-order-top"><h4>Your orders</h4><button class="auth-link" id="refreshOrders" type="button">Refresh</button></div>
+      </section>
+      <section class="profile-panel" data-profile-panel="addresses" role="tabpanel" hidden>
+        <div class="profile-panel-heading"><div><h4>Saved addresses</h4><p>Save home, work or any place you order from.</p></div></div>
+        <div id="savedAddresses" class="saved-addresses"><div class="account-empty">No saved addresses yet.</div></div>
+        <form id="addressForm" class="account-form address-form">
+          <h5>Add a new address</h5>
+          <div class="profile-form-grid">
+            <div class="field"><label for="newAddressLabel">Address label</label><input id="newAddressLabel" type="text" maxlength="30" placeholder="Home, Work, etc." required></div>
+            <div class="field"><label for="newAddressText">Delivery address</label><textarea id="newAddressText" rows="2" minlength="10" placeholder="House, street, area, landmark" required></textarea></div>
+          </div>
+          <label class="address-default-choice"><input id="newAddressDefault" type="checkbox"> Make this my default address</label>
+          <div class="auth-actions"><button class="primary" type="submit">Save address</button></div>
+        </form>
+      </section>
+      <section class="profile-panel" data-profile-panel="preferences" role="tabpanel" hidden>
+        <div class="profile-panel-heading"><div><h4>Your preferences</h4><p>Make Saffron & Stone feel right on every visit.</p></div></div>
+        <form id="preferencesForm" class="account-form">
+          <div class="preference-row">
+            <div><strong>Appearance</strong><span>Choose how the website looks on your device.</span></div>
+            <select id="themePreference" aria-label="Website appearance">
+              <option value="system">Use device setting</option>
+              <option value="light">Light theme</option>
+              <option value="dark">Dark theme</option>
+            </select>
+          </div>
+          <label class="preference-check"><input id="orderUpdates" type="checkbox"> <span><strong>Order updates</strong><small>Receive useful updates about your orders.</small></span></label>
+          <label class="preference-check"><input id="specialOffers" type="checkbox"> <span><strong>News and offers</strong><small>Hear about new dishes and occasional offers.</small></span></label>
+          <div class="auth-actions"><button class="primary" type="submit">Save preferences</button></div>
+        </form>
+      </section>
+      <section class="profile-panel" data-profile-panel="orders" role="tabpanel" hidden>
+        <div class="profile-panel-heading"><div><h4>Your orders</h4><p>Look back at your recent orders.</p></div><button class="auth-link" id="refreshOrders" type="button">Refresh</button></div>
         <div id="accountOrders" class="account-orders"><div class="account-empty">Your orders will appear here.</div></div>
-      </div>
+      </section>
+      <section class="profile-panel" data-profile-panel="security" role="tabpanel" hidden>
+        <div class="profile-panel-heading"><div><h4>Account security</h4><p>Manage access to your customer account.</p></div></div>
+        <div class="security-card"><div><strong>Signed in account</strong><span id="securityEmail"></span></div><button class="secondary" id="passwordResetBtn" type="button">Send password reset link</button></div>
+        <div class="security-signout"><div><strong>Ready to leave?</strong><span>You can sign back in whenever you like.</span></div><button class="auth-link" id="signOutBtn" type="button">Sign out</button></div>
+      </section>
     </div>
     <div id="recoveryView" hidden class="account-profile">
       <h4>Choose a new password</h4>
@@ -263,20 +357,22 @@ const CHAT_API_URL = window.RESTAURANT_CHAT_ENDPOINT ||
   "https://restaurant-website-psi-umber.vercel.app/api/chat";
 
 const dishes = window.MENU_ITEMS || [];
+const HIDDEN_MENU_CATEGORIES = new Set(["Sushi & Asian","Seafood","Extras & Add-ons","Kids","Café & Fast Food","Café Favourites"]);
+function isMenuDishVisible(d){return Boolean(d&&d.imageStatus==="ready"&&d.available!==false&&!HIDDEN_MENU_CATEGORIES.has(d.cat))}
 const CART_STORAGE_KEY="saffronStoneCartV3";
-function loadStoredCart(){try{const raw=JSON.parse(localStorage.getItem(CART_STORAGE_KEY)||"{}"),clean={};for(const[id,q]of Object.entries(raw)){const dish=dishes.find(d=>String(d.id)===String(id)),qty=Math.max(0,Math.min(30,Math.floor(Number(q)||0)));if(dish&&dish.imageStatus==="ready"&&dish.available!==false&&qty)clean[dish.id]=qty}return clean}catch{return{}}}
+function loadStoredCart(){try{const raw=JSON.parse(localStorage.getItem(CART_STORAGE_KEY)||"{}"),clean={};for(const[id,q]of Object.entries(raw)){const dish=dishes.find(d=>String(d.id)===String(id)),qty=Math.max(0,Math.min(30,Math.floor(Number(q)||0)));if(isMenuDishVisible(dish)&&qty)clean[dish.id]=qty}return clean}catch{return{}}}
 let cart=loadStoredCart();let activeCat="All",activeDiet="all",searchQuery="",visibleCount=24;
 function saveStoredCart(){try{localStorage.setItem(CART_STORAGE_KEY,JSON.stringify(cart))}catch{}}
-function getDishById(id){return dishes.find(d=>String(d.id)===String(id)&&d.imageStatus==="ready"&&d.available!==false)}
+function getDishById(id){return dishes.find(d=>String(d.id)===String(id)&&isMenuDishVisible(d))}
 function addDishToCart(id,quantity=1){const dish=getDishById(id),qty=Math.max(1,Math.min(20,Math.floor(Number(quantity)||1)));if(!dish){toast("That item is not currently available in the menu.");return false}cart[dish.id]=(cart[dish.id]||0)+qty;saveStoredCart();updateCart();toast("Added "+qty+" × "+dish.name+" to your bag ✨");return true}
 function setDishQuantity(id,quantity){const dish=getDishById(id);if(!dish)return false;const qty=Math.max(0,Math.min(30,Math.floor(Number(quantity)||0)));if(qty)cart[dish.id]=qty;else delete cart[dish.id];saveStoredCart();updateCart();return true}
 const rupee=n=>"₹"+n.toLocaleString("en-IN");
 function escapeHtml(value){return String(value??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;')}
 const categoryModal=document.getElementById("categoryModal");
-const categoryIcons={"All":"✳","Indian":"🍛","Chinese & Asian":"🥢","Italian":"🍝","Sushi & Asian":"🍣","Mexican":"🌮","Café & Fast Food":"🍔","Café Favourites":"☕","Breakfast & Brunch":"🥞","Soups":"🥣","Snacks & Starters":"🥟","Desserts & Bakery":"🍰","Drinks":"🥤","Healthy & Bowls":"🥗","Seafood":"🦐","Kids":"🧸","Combos & Platters":"🍱","Extras & Add-ons":"➕"};
-const categoryDescriptions={"All":"Every dish, drink and extra in one place.","Indian":"Curries, paneer, breads, thalis, street food and more.","Chinese & Asian":"Indo-Chinese favourites, momos, noodles and wok dishes.","Italian":"Pizza, pasta, sides and Italian comfort food.","Sushi & Asian":"Sushi, Japanese, Korean and Thai favourites.","Mexican":"Tacos, burritos, quesadillas and bowls.","Café & Fast Food":"Burgers, sandwiches, wraps, subs and easy favourites.","Café Favourites":"Toast, coffee-bar bites and premium café picks.","Breakfast & Brunch":"Indian breakfasts, eggs, pancakes and brunch plates.","Soups":"Comforting Indian, continental and Asian soups.","Snacks & Starters":"Fries, small plates, crunchy bites and shareables.","Desserts & Bakery":"Indian sweets, cakes, pastries, cookies and ice cream.","Drinks":"Coffee, tea, cold drinks, shakes, mocktails and juices.","Healthy & Bowls":"Fresh salads, balanced bowls and lighter plates.","Seafood":"Fish, prawns and seafood favourites.","Kids":"Smaller portions and kid-friendly classics.","Combos & Platters":"Meal combinations and sharing platters.","Extras & Add-ons":"Toppings, sides, dips and custom extras."};
+const categoryIcons={"All":"✳","Indian":"🍛","Chinese & Asian":"🥢","Italian":"🍝","Mexican":"🌮","Breakfast & Brunch":"🥞","Soups":"🥣","Snacks & Starters":"🥟","Desserts & Bakery":"🍰","Drinks":"🥤","Healthy & Bowls":"🥗","Combos & Platters":"🍱"};
+const categoryDescriptions={"All":"Every available dish and drink in one place.","Indian":"Curries, paneer, breads, thalis, street food and more.","Chinese & Asian":"Indo-Chinese favourites, momos, noodles and wok dishes.","Italian":"Pizza, pasta, sides and Italian comfort food.","Mexican":"Tacos, burritos, quesadillas and bowls.","Breakfast & Brunch":"Indian breakfasts, eggs, pancakes and brunch plates.","Soups":"Comforting Indian, continental and Asian soups.","Snacks & Starters":"Fries, small plates, crunchy bites and shareables.","Desserts & Bakery":"Indian sweets, cakes, pastries, cookies and ice cream.","Drinks":"Coffee, tea, cold drinks, shakes, mocktails and juices.","Healthy & Bowls":"Fresh salads, balanced bowls and lighter plates.","Combos & Platters":"Meal combinations and sharing platters."};
 function renderCategoryPicker(){
- const availableDishes=dishes.filter(d=>d.imageStatus!=="no-match");
+ const availableDishes=dishes.filter(isMenuDishVisible);
  const counts=new Map();for(const d of availableDishes)counts.set(d.cat,(counts.get(d.cat)||0)+1);
  const cats=["All",...counts.keys()];
  document.getElementById("categoryGrid").innerHTML=cats.map(cat=>{const count=cat==="All"?availableDishes.length:counts.get(cat);const icon=categoryIcons[cat]||"🍽️";const desc=categoryDescriptions[cat]||"Explore this part of our menu.";return '<button class="category-option" type="button" data-category-choice="'+escapeHtml(cat)+'"><span class="category-icon">'+icon+'</span><span class="category-copy"><strong>'+escapeHtml(cat==="All"?"All menu":cat)+'</strong><small>'+escapeHtml(desc)+'</small></span><span class="category-count">'+count+'</span></button>'}).join("");
@@ -302,7 +398,7 @@ function photoCreditMarkup(d){
 }
 function renderMenu(){
  document.querySelectorAll('[data-diet]').forEach(b=>{const active=b.dataset.diet===activeDiet;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))});
- let items=dishes.filter(d=>d.imageStatus!=="no-match"&&(activeCat==='All'||d.cat===activeCat)&&(activeDiet==='all'||d.diet===activeDiet));
+ let items=dishes.filter(d=>isMenuDishVisible(d)&&(activeCat==='All'||d.cat===activeCat)&&(activeDiet==='all'||d.diet===activeDiet));
  if(searchQuery){const q=searchQuery.toLowerCase();items=items.filter(d=>(d.name+' '+d.cat+' '+d.section+' '+d.subcategory+' '+d.keywords).toLowerCase().includes(q))}
  const visible=items.slice(0,visibleCount);
  document.getElementById("menuTitle").textContent=activeCat==="All"?"Made to make you happy.":activeCat;
@@ -362,7 +458,7 @@ if(chatStatus)chatStatus.addEventListener("click",()=>checkOliveHealth(true));
 function bubble(txt,who){let el=document.createElement("div");el.className="bubble "+(who||"");el.textContent=txt;msgs.appendChild(el);msgs.scrollTop=msgs.scrollHeight;return el}
 function restoreOliveSession(){chatHistory.forEach(m=>bubble(m.text,m.role==="user"?"user":"assistant"))}
 restoreOliveSession();
-function getOliveCatalog(){return dishes.filter(d=>d.imageStatus==="ready"&&d.available!==false).map(d=>({id:d.id,name:d.name,cat:d.cat,cuisine:d.cuisine,section:d.section,subcategory:d.subcategory,price:d.price,diet:d.diet,desc:d.desc||"",keywords:d.keywords||"",available:true,imageStatus:d.imageStatus}))}
+function getOliveCatalog(){return dishes.filter(isMenuDishVisible).map(d=>({id:d.id,name:d.name,cat:d.cat,cuisine:d.cuisine,section:d.section,subcategory:d.subcategory,price:d.price,diet:d.diet,desc:d.desc||"",keywords:d.keywords||"",available:true,imageStatus:d.imageStatus}))}
 function getCurrentBag(){return Object.entries(cart).map(([id,quantity])=>({id:Number(id),quantity:Number(quantity)})).filter(x=>x.quantity>0)}
 function openCartFromOlive(){back.classList.add("open");updateCart()}
 function applyOliveActions(actions){

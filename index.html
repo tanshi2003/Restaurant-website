@@ -214,6 +214,18 @@ html[data-theme="dark"] .auth-message.error{background:#4c302a;border-color:#805
 html[data-theme="dark"] .resend-confirmation{color:#edb078}
 @media(max-width:600px){.accountbox{padding:22px 18px;border-radius:20px}.account-brandline{margin-bottom:15px}.account-brand-copy strong{font-size:19px}.account-head{align-items:flex-start}.account-head h3{font-size:28px}.auth-help{align-items:flex-start;flex-direction:column}.auth-footnote{font-size:8px}}
 
+
+/* High-contrast toast colours stay readable in both light and dark themes. */
+#toast.toast{
+  background:#244b36!important;
+  color:#fff!important;
+  border:1px solid #86ad91;
+  box-shadow:0 12px 32px rgba(0,0,0,.42);
+  font-weight:700;
+  line-height:1.45;
+  max-width:min(92vw,520px);
+  text-align:center;
+}
 </style>
 </head>
 <body>

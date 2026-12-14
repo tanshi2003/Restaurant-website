@@ -234,7 +234,7 @@ html[data-theme="dark"] .resend-confirmation{color:#edb078}
   max-width:min(92vw,520px);
   text-align:center;
 }
-.cart-pairings{border-top:1px solid var(--line);padding:15px 0 8px}.cart-pairings h4{font:600 20px "Playfair Display",serif;margin:4px 0 5px}.cart-pairings p{font-size:11px;color:var(--muted);margin:0 0 11px;line-height:1.5}.cart-pairing-list{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x mandatory}.cart-pairing{flex:0 0 155px;border:1px solid var(--line);border-radius:12px;background:#fffefa;overflow:hidden;scroll-snap-align:start}.cart-pairing img{width:100%;height:100px;object-fit:cover;display:block;background:#eee}.cart-pairing-copy{padding:9px}.cart-pairing strong{display:block;font-size:11px;line-height:1.35;min-height:29px}.cart-pairing small{display:block;color:var(--green);font-weight:800;margin-top:5px}.cart-pairing em{display:block;color:var(--muted);font-size:9px;line-height:1.4;font-style:normal;margin-top:5px;min-height:26px}.cart-pairing button{width:100%;border:0;border-radius:8px;background:var(--green2);color:var(--green);font-weight:800;font-size:11px;padding:8px;margin-top:7px}.cart-pairing button:hover{background:var(--green);color:#fff}</style>
+.cart-pairings{border-top:1px solid var(--line);padding:15px 0 8px}.cart-pairings h4{font:600 20px "Playfair Display",serif;margin:4px 0 5px}.cart-pairings p{font-size:11px;color:var(--muted);margin:0 0 11px;line-height:1.5}.cart-pairing-list{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x mandatory}.cart-pairing{flex:0 0 155px;border:1px solid var(--line);border-radius:12px;background:#fffefa;overflow:hidden;scroll-snap-align:start}.cart-pairing img{width:100%;height:100px;object-fit:cover;display:block;background:#eee}.cart-pairing-copy{padding:9px}.cart-pairing strong{display:block;font-size:11px;line-height:1.35;min-height:29px}.cart-pairing small{display:block;color:var(--green);font-weight:800;margin-top:5px}.cart-pairing em{display:block;color:var(--muted);font-size:9px;line-height:1.4;font-style:normal;margin-top:5px;min-height:26px}.cart-pairing button{width:100%;border:0;border-radius:8px;background:var(--green2);color:var(--green);font-weight:800;font-size:11px;padding:8px;margin-top:7px}.cart-pairing button:hover{background:var(--green);color:#fff}.cart-tastes{display:flex;gap:6px;overflow:auto;padding:0 0 10px}.cart-tastes button{white-space:nowrap;border:1px solid var(--line);background:#fffefa;color:var(--muted);border-radius:999px;padding:7px 10px;font-size:9px;font-weight:700}.cart-tastes button.active{background:var(--green);border-color:var(--green);color:#fff}</style>
 </head>
 <body>
 <div class="announcement">DINE-IN ORDERS · PAY AT RECEPTION · HOME DELIVERY? PLEASE CALL THE RESTAURANT</div>
@@ -402,12 +402,18 @@ const CHAT_API_URL = window.RESTAURANT_CHAT_ENDPOINT ||
 const dishes = window.MENU_ITEMS || [];
 function isMenuDishVisible(d){return Boolean(d&&d.imageStatus==="ready"&&d.available!==false)}
 const CART_STORAGE_KEY="saffronStoneCartV3";
-let cartPairingRequest=0;
-function fallbackCartPairings(rows){
+let cartPairingRequest=0,selectedCartTaste="";
+function cartTasteMarkup(taste){
+ const labels=["Spicy & Filling","Light & Refreshing","Sweet Cravings","Comfort Food","Quick Bites"];
+ return '<div class="cart-tastes">'+labels.map(function(label){return '<button type="button" data-cart-taste="'+label+'" class="'+(taste===label?'active':'')+'">'+label+'</button>'}).join('')+'</div>';
+}
+
+function fallbackCartPairings(rows,taste=""){
  const inCart=new Set(rows.map(x=>Number(x.id))),cartText=rows.map(x=>[x.dish.name,x.dish.cat,x.dish.section,x.dish.subcategory,x.dish.cuisine,x.dish.keywords].join(" ")).join(" ").toLowerCase();
  const vegOnly=rows.length>0&&rows.every(x=>x.dish.diet==="veg");
+ const tasteRules={"Spicy & Filling":/spicy|chilli|chili|schezwan|peri peri|tandoori|tikka|kebab|noodle|biryani|curry|paneer|dal|thali|rice/,"Light & Refreshing":/juice|lemon|lime|salad|soup|lassi|buttermilk|mojito|watermelon|mint/,"Sweet Cravings":/cake|brownie|ice cream|pastry|dessert|gulab|kulfi|waffle|sweet/,"Comfort Food":/rice|biryani|pasta|noodle|soup|thali|curry|dal|paneer|pizza/,"Quick Bites":/sandwich|fries|nachos|burger|snack|wrap|roll|starter/};
  const main=/biryani|rice|curry|paneer|dal|pasta|noodle|pizza|burger|wrap|thali/.test(cartText);
- return dishes.filter(d=>isMenuDishVisible(d)&&!inCart.has(Number(d.id))&&d.diet!=="unknown"&&(!vegOnly||d.diet==="veg")).map(d=>{
+ return dishes.filter(d=>isMenuDishVisible(d)&&!inCart.has(Number(d.id))&&d.diet!=="unknown"&&(!vegOnly||d.diet==="veg")&&(!taste||tasteRules[taste]?.test([d.name,d.cat,d.section,d.subcategory,d.keywords].join(" ").toLowerCase()))).map(d=>{
   const t=[d.name,d.cat,d.section,d.subcategory,d.cuisine,d.keywords].join(" ").toLowerCase();let score=0;
   if(main&&/naan|roti|raita|papad|fries|bread|chutney|dip|salad|side/.test(t))score+=10;
   if(/biryani/.test(cartText)&&/raita|papad/.test(t))score+=15;
@@ -418,17 +424,17 @@ function fallbackCartPairings(rows){
   return {dish:d,score,reason:/raita|papad|naan|roti|fries|bread|chutney|dip|salad/.test(t)?"A complementary side to round out your meal.":"A flavourful match for your current order."};
  }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,6);
 }
-async function refreshCartPairings(rows){
+async function refreshCartPairings(rows,taste=selectedCartTaste){
  const host=document.getElementById("cartPairings");if(!host)return;
  const request=++cartPairingRequest;
  if(!rows.length){host.innerHTML="";return}
- let pairs=fallbackCartPairings(rows);
+ let pairs=fallbackCartPairings(rows,taste);
  try{
-  const response=await fetch("https://btlhqtqmonwtnjjyfcce.supabase.co/functions/v1/menu-recommendations",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({menu:dishes.filter(isMenuDishVisible),cart:rows.map(x=>({id:x.dish.id,name:x.dish.name,diet:x.dish.diet,category:x.dish.cat,section:x.dish.section,subcategory:x.dish.subcategory,cuisine:x.dish.cuisine,keywords:x.dish.keywords,description:x.dish.desc}))})});
+  const response=await fetch("https://btlhqtqmonwtnjjyfcce.supabase.co/functions/v1/menu-recommendations",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({menu:dishes.filter(isMenuDishVisible),taste,cart:rows.map(x=>({id:x.dish.id,name:x.dish.name,diet:x.dish.diet,category:x.dish.cat,section:x.dish.section,subcategory:x.dish.subcategory,cuisine:x.dish.cuisine,keywords:x.dish.keywords,description:x.dish.desc}))})});
   if(response.ok){const data=await response.json();if(Array.isArray(data.recommendations))pairs=data.recommendations.map(x=>({dish:getDishById(x.id),reason:x.reason||"A lovely match for your order."})).filter(x=>x.dish&&!cart[x.dish.id]).map(x=>({...x,score:1}));}
  }catch(_){/* Keep the menu-aware fallback. */}
  if(request!==cartPairingRequest)return;
- host.innerHTML=pairs.length?'<section class="cart-pairings"><span class="eyebrow">A LITTLE SOMETHING EXTRA</span><h4>Still hungry? These go perfectly with your order!</h4><p>Complete Your Meal with thoughtful pairings from our menu.</p><div class="cart-pairing-list">'+pairs.map(x=>'<article class="cart-pairing"><img loading="lazy" src="'+escapeHtml(x.dish.img)+'" alt="'+escapeHtml(x.dish.name)+'"><div class="cart-pairing-copy"><strong>'+escapeHtml(x.dish.name)+'</strong><small>'+rupee(x.dish.price)+'</small><em>'+escapeHtml(x.reason)+'</em><button type="button" data-add="'+x.dish.id+'">Add +</button></div></article>').join('')+'</div></section>':'';
+ host.innerHTML=pairs.length?'<section class="cart-pairings"><span class="eyebrow">A LITTLE SOMETHING EXTRA</span><h4>Still hungry? These go perfectly with your order!</h4><p>Complete Your Meal with thoughtful pairings from our menu.</p>'+cartTasteMarkup(taste)+'<div class="cart-pairing-list">'+pairs.map(x=>'<article class="cart-pairing"><img loading="lazy" src="'+escapeHtml(x.dish.img)+'" alt="'+escapeHtml(x.dish.name)+'"><div class="cart-pairing-copy"><strong>'+escapeHtml(x.dish.name)+'</strong><small>'+rupee(x.dish.price)+'</small><em>'+escapeHtml(x.reason)+'</em><button type="button" data-add="'+x.dish.id+'">Add +</button></div></article>').join('')+'</div></section>':'';
 }
 
 function loadStoredCart(){try{const raw=JSON.parse(localStorage.getItem(CART_STORAGE_KEY)||"{}"),clean={};for(const[id,q]of Object.entries(raw)){const dish=dishes.find(d=>String(d.id)===String(id)),qty=Math.max(0,Math.min(30,Math.floor(Number(q)||0)));if(isMenuDishVisible(dish)&&qty)clean[dish.id]=qty}return clean}catch{return{}}}
@@ -490,6 +496,7 @@ function updateCart(){
 }
 function toast(msg){let t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2300)}
 document.addEventListener("click",e=>{
+ const taste=e.target.closest("[data-cart-taste]");if(taste){selectedCartTaste=selectedCartTaste===taste.dataset.cartTaste?"":taste.dataset.cartTaste;updateCart();return;}
  let a=e.target.closest("[data-add]"),inc=e.target.closest("[data-inc]"),dec=e.target.closest("[data-dec]"),cat=e.target.closest("[data-cat]"),diet=e.target.closest("[data-diet]");
  if(a){addDishToCart(a.dataset.add,1)}
  if(inc){const id=inc.dataset.inc;setDishQuantity(id,(cart[id]||0)+1)}

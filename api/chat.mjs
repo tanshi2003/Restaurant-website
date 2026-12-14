@@ -152,20 +152,38 @@ function isUnambiguousCandidate(id,retrieval){
 function validateCalls(parts,catalog,retrieval,cart){
  const menu=new Map(catalog.map(d=>[d.id,d])),bag=new Map(cart.map(d=>[d.id,d])),candidate=new Map(retrieval.items.map(d=>[d.id,d]));
  const actions=[];
- for(const p of parts||[]){const call=p?.functionCall;if(!call?.name)continue;const a=call.args||{};
-  if(call.name==="add_items_to_cart"){const items=[];for(const x of Array.isArray(a.items)?a.items.slice(0,12):[]){const id=Number(x?.dish_id),d=menu.get(id),match=candidate.get(id),quantity=Math.max(1,Math.min(20,Math.floor(Number(x?.quantity)||1)));if(d&&match&&d.available&&d.imageStatus==="ready"&&isUnambiguousCandidate(id,retrieval))items.push({id,name:d.name,quantity,price:d.price})}if(items.length)actions.push({type:"add_to_cart",items})}
-  else if(call.name==="set_cart_quantity"){const items=[];for(const x of Array.isArray(a.items)?a.items.slice(0,12):[]){const id=Number(x?.dish_id),quantity=Math.max(0,Math.min(30,Math.floor(Number(x?.quantity)||0)));if(bag.has(id))items.push({id,name:bag.get(id).name,quantity})}if(items.length)actions.push({type:"set_cart_quantity",items})}
-  else if(call.name==="remove_cart_items"){const ids=(Array.isArray(a.dish_ids)?a.dish_ids:[]).map(Number).filter(id=>bag.has(id)).slice(0,12);if(ids.length)actions.push({type:"remove_from_cart",dishIds:ids})}
-  else if(call.name==="show_cart")actions.push({type:"show_cart"});
+ const added=new Map();
+ for(const p of parts||[]){
+  const call=p?.functionCall;if(!call?.name)continue;const a=call.args||{};
+  if(call.name==="add_items_to_cart"){
+   for(const x of Array.isArray(a.items)?a.items.slice(0,12):[]){
+    const id=Number(x?.dish_id),d=menu.get(id),match=candidate.get(id);
+    const quantity=Math.max(1,Math.min(20,Math.floor(Number(x?.quantity)||1)));
+    if(d&&match&&d.available&&d.imageStatus==="ready"&&isUnambiguousCandidate(id,retrieval)){
+     added.set(id,Math.min(30,(added.get(id)||0)+quantity));
+    }
+   }
+  }else if(call.name==="set_cart_quantity"){
+   const items=[];
+   for(const x of Array.isArray(a.items)?a.items.slice(0,12):[]){
+    const id=Number(x?.dish_id),quantity=Math.max(0,Math.min(30,Math.floor(Number(x?.quantity)||0)));
+    if(bag.has(id))items.push({id,name:bag.get(id).name,quantity});
+   }
+   if(items.length)actions.push({type:"set_cart_quantity",items});
+  }else if(call.name==="remove_cart_items"){
+   const ids=[...new Set((Array.isArray(a.dish_ids)?a.dish_ids:[]).map(Number).filter(id=>bag.has(id)))].slice(0,12);
+   if(ids.length)actions.push({type:"remove_from_cart",dishIds:ids});
+  }else if(call.name==="show_cart")actions.push({type:"show_cart"});
   else if(call.name==="open_checkout")actions.push({type:cart.length?"open_checkout":"show_cart"});
  }
+ if(added.size)actions.unshift({type:"add_to_cart",items:[...added.entries()].map(([id,quantity])=>{const d=menu.get(id);return{id,name:d.name,quantity,price:d.price}})});
  return actions;
 }
 function promptFor(retrieval,cart){
  return[
  "You are Olive, the customer-support and ordering assistant for Saffron & Stone.",
  "Act like a real restaurant QR-menu ordering assistant, not a generic chatbot. Customers browse the dine-in menu, add dishes to a bag and place a dine-in order. Understand typos, misspellings, casual requests, Indian English, quantities and follow-up references.",
- "The MENU MATCHES are the only source of truth for currently visible dishes, names, prices and dietary labels. The catalogue excludes hidden, unavailable, non-veg and image-pending items. Never invent dishes, prices, ingredients, stock or order status, and never recommend an item absent from MENU MATCHES.",
+ "The MENU MATCHES are the only source of truth for currently visible dishes, names, prices and dietary labels. The catalogue includes all available menu items with ready images, including any non-vegetarian dishes. Unknown dietary status must remain unknown and must never be labelled vegetarian. Never invent dishes, prices, ingredients, stock or order status, and never recommend an item absent from MENU MATCHES.",
  "When spelling is unclear, match against the current MENU MATCHES and use a canonical menu item ID only when one result is clearly stronger. Never use remembered examples or general food knowledge as proof that a dish is available.",
  "When a customer clearly wants a dish added (add/order/get/bring/I want/can I have), call add_items_to_cart and respect quantities. A clear affirmative reply such as yes, sure or go ahead directly after you ask whether to add the dishes means add the dishes you just suggested. For multiple requested dishes, add each exact match.",
  "For menu browsing or recommendation searches, do not print a long list of dish names or prices. Give one short introduction only; the client will display the actual menu dish cards with images, dietary labels and Add buttons. Never repeat details that the cards already show.",

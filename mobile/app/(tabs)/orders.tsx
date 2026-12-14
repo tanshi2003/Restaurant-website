@@ -48,10 +48,10 @@ export default function OrdersScreen() {
   if (!user) {
     return (
       <View style={styles.screen}>
-        <View style={styles.heading}><Text style={styles.eyebrow}>YOUR TABLE, YOUR ACCOUNT</Text><Text style={styles.title}>Your orders.</Text></View>
+        <View style={styles.heading}><Text style={styles.eyebrow}>YOUR TABLE, YOUR ACCOUNT</Text><Text style={styles.title}>Your orders</Text></View>
         <View style={styles.empty}>
           <Ionicons name="receipt-outline" size={40} color={theme.colors.green} />
-          <Text style={styles.emptyTitle}>Sign in to see your orders.</Text>
+          <Text style={styles.emptyTitle}>Sign in to see your orders</Text>
           <Text style={styles.body}>Your order history stays private to your account.</Text>
           <Pressable onPress={() => router.push("/(tabs)/account")} style={styles.button}><Text style={styles.buttonText}>Go to account</Text></Pressable>
         </View>
@@ -66,14 +66,14 @@ export default function OrdersScreen() {
       refreshControl={<RefreshControl refreshing={loading} onRefresh={loadOrders} tintColor={theme.colors.green} />}
     >
       <Text style={styles.eyebrow}>A LITTLE SOMETHING TO REMEMBER</Text>
-      <Text style={styles.title}>Your orders.</Text>
+      <Text style={styles.title}>Your orders</Text>
       <Text style={styles.body}>Your recent Saffron & Stone orders, all in one place.</Text>
       {loading && orders.length === 0 ? <ActivityIndicator color={theme.colors.green} style={{ marginTop: 28 }} /> : null}
       {!!error && <Text style={styles.error}>{error}</Text>}
       {!loading && !error && orders.length === 0 && (
         <View style={styles.empty}>
           <Ionicons name="receipt-outline" size={40} color={theme.colors.green} />
-          <Text style={styles.emptyTitle}>No orders yet.</Text>
+          <Text style={styles.emptyTitle}>No orders yet</Text>
           <Text style={styles.body}>Your first favourite is waiting in the menu.</Text>
           <Pressable onPress={() => router.push("/(tabs)/menu")} style={styles.button}><Text style={styles.buttonText}>Explore menu</Text></Pressable>
         </View>

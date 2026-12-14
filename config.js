@@ -4,8 +4,7 @@ window.RESTAURANT_APP_CONFIG = {
   supabaseUrl: "https://btlhqtqmonwtnjjyfcce.supabase.co",
   supabasePublishableKey: "sb_publishable_kc3u7RgeV-oFzFxVRO5SdQ_a_xpzidF",
   orderApiUrl: "https://btlhqtqmonwtnjjyfcce.supabase.co/functions/v1/restaurant-orders",
-  // Order history is served by Supabase Edge Functions. Order placement remains disabled.
+  // Website and mobile share the authenticated dine-in order endpoint.
   ordersApiEnabled: true,
-  // Keep placement disabled until prices and fulfilment are verified.
-  orderPlacementEnabled: false
+  orderPlacementEnabled: true
 };

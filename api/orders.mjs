@@ -1,6 +1,7 @@
 const SUPABASE_URL = String(process.env.SUPABASE_URL || "").replace(/\/+$/, "");
-const SUPABASE_ANON_KEY = String(process.env.SUPABASE_ANON_KEY || "");
-const SUPABASE_SERVICE_ROLE_KEY = String(process.env.SUPABASE_SERVICE_ROLE_KEY || "");
+// Prefer current Supabase key names. Legacy variables remain as a temporary fallback.
+const SUPABASE_PUBLISHABLE_KEY = String(process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY || "");
+const SUPABASE_SECRET_KEY = String(process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || "");
 
 const baseOrigins = [
   "https://tanshi2003.github.io",
@@ -36,7 +37,7 @@ function json(data, status = 200, headers = new Headers()) {
 }
 
 function requireServerConfig() {
-  if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !SUPABASE_SERVICE_ROLE_KEY) {
+  if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY || !SUPABASE_SECRET_KEY) {
     throw Object.assign(new Error("The customer order service is not fully configured."), { status: 503 });
   }
 }
@@ -45,8 +46,8 @@ async function supabaseRest(path, options = {}) {
   const response = await fetch(SUPABASE_URL + "/rest/v1/" + path, {
     method: options.method || "GET",
     headers: {
-      "apikey": SUPABASE_SERVICE_ROLE_KEY,
-      "Authorization": "Bearer " + SUPABASE_SERVICE_ROLE_KEY,
+      "apikey": SUPABASE_SECRET_KEY,
+      "Authorization": "Bearer " + SUPABASE_SECRET_KEY,
       "Content-Type": "application/json",
       ...(options.prefer ? { "Prefer": options.prefer } : {}),
       ...(options.headers || {})
@@ -71,7 +72,7 @@ async function getCustomer(request) {
   if (!match) return null;
 
   const response = await fetch(SUPABASE_URL + "/auth/v1/user", {
-    headers: { "apikey": SUPABASE_ANON_KEY, "Authorization": "Bearer " + match[1] },
+    headers: { "apikey": SUPABASE_PUBLISHABLE_KEY, "Authorization": "Bearer " + match[1] },
     cache: "no-store"
   });
   if (!response.ok) return null;

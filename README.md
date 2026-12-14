@@ -25,8 +25,8 @@ The optional alcohol bar menu from the source list is not included. Dish photos 
 - **All / Veg / Non-veg / Check with kitchen** dietary filter. Items whose names do not establish their ingredients are kept out of the Veg and Non-veg filters until the kitchen confirms them.
 - Persistent customer accounts with email sign-up, sign-in, password reset and saved delivery details
 - Shopping bag with quantity controls, server-calculated totals, delivery fee and free-delivery threshold
-- Authenticated checkout with cash on delivery or Razorpay online payments
-- Server-side payment signature and captured-payment verification
+- Authenticated checkout with cash on delivery and a visual-only online-payment selector
+- Explicit unpaid status for online-payment UI selections; no payment gateway or money collection
 - Customer order history with payment and fulfilment status
 - Olive, a multi-turn AI assistant for food details and recommendations
 - Responsive light theme with hover states and animated section reveals

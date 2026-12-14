@@ -4,6 +4,9 @@ export type MenuDish = {
   category: string;
   cuisine: string;
   section: string;
+  subcategory?: string;
+  keywords?: string;
+  aliases?: string;
   price: number;
   diet: "veg" | "nonveg" | "unknown";
   description: string;

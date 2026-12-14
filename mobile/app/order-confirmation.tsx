@@ -13,7 +13,7 @@ export default function OrderConfirmationScreen() {
         <View style={styles.icon}><Ionicons name="checkmark" size={38} color="#FFFFFF" /></View>
         <Text style={styles.eyebrow}>THANK YOU FOR YOUR ORDER</Text>
         <Text style={styles.title}>Order placed</Text>
-        <Text style={styles.body}>Your order has been received by Saffron & Stone. Please keep the cash ready and pay when your order arrives.</Text>
+        <Text style={styles.body}>Your order request has been saved. The restaurant still needs to confirm availability and delivery details. No online payment has been taken.</Text>
         <View style={styles.detail}>
           <Text style={styles.detailLabel}>ORDER REFERENCE</Text>
           <Text style={styles.reference}>#{String(id || "").slice(-8).toUpperCase()}</Text>

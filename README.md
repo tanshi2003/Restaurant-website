@@ -56,35 +56,29 @@ Olive can explain common food styles and suggest listed menu items. Exact recipe
 
 ## Customer accounts, ordering and payment UI
 
-The customer account and order flow uses Supabase Auth, Supabase Postgres and a Vercel serverless order API. The checkout includes a visual payment-method selector for online payment and cash on delivery.
+The customer account panel uses Supabase Auth for sign-in, profiles, saved addresses and preferences. Order history and the order API use Supabase Postgres plus the Vercel serverless API.
 
-**Online payments are display-only.** The site does not connect to a payment gateway, open a payment window, generate a UPI QR code, charge a card or collect money. Orders using the online-payment UI are saved with an unpaid status so the restaurant can arrange payment separately. Cash-on-delivery preferences are saved as COD orders.
+**Online payment is display-only.** The site does not connect to a payment gateway or collect money.
 
-### One-time setup
+### Fresh Supabase setup
 
-1. Create a Supabase project. In **SQL Editor**, run `supabase/schema.sql` from this repository.
-2. In the Supabase dashboard, open **Authentication → URL Configuration**. Add the published website URL to the allowed redirect URLs. Enable email confirmation and configure the confirmation email sender before accepting customer registrations.
-3. Edit `config.js` with your Supabase Project URL and the public anon/publishable key. These two values are intended for browser use. Do not put the service-role key in this file.
-4. In the Supabase dashboard, confirm the restaurant's real menu prices. The current catalogue prices were generated as project placeholders and are not approved business prices.
-5. Sync the approved visible menu into the `menu_items` table. With Node.js installed, set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in your terminal and run:
+Follow [`supabase/SETUP.md`](supabase/SETUP.md) for the complete click-by-click instructions.
 
-       node scripts/sync-menu-to-supabase.mjs
+- Use the Supabase Project URL and Publishable key in `config.js`.
+- Keep the Supabase Secret key in Vercel server-side environment variables only.
+- The setup guide includes the database schema, email sign-in, redirect URL, menu sync and testing steps.
+- Supabase's default email sender is restricted; configure custom SMTP before accepting registrations from real customers.
 
-6. In **Vercel → Project → Settings → Environment Variables**, add the values from `.env.example`. Keep the Supabase service-role key server-side. Set `APP_ORIGINS` to the exact website origin, for example `https://tanshi2003.github.io`.
-7. Deploy the branch to Vercel so `/api/orders` is live. Update `orderApiUrl` in `config.js` if the production API has a different domain.
-8. Test sign-up, email confirmation, sign-in, password reset, profile updates, order placement, COD selection and the online-payment UI-only selection.
-9. Only after checking the menu, prices, delivery rules, address, operating hours and fulfilment process, set `MENU_PRICES_VERIFIED=true` and `ORDERS_ENABLED=true` in Vercel and redeploy.
+**Ordering remains disabled intentionally.** Menu prices and fulfilment details are sample project content. Keep `MENU_PRICES_VERIFIED=false` and `ORDERS_ENABLED=false` until the restaurant's prices, delivery rules, operating hours and fulfilment process are verified.
 
 ### What the backend enforces
 
 - Every order request requires a valid Supabase customer session.
-- The order API reads prices from the Supabase `menu_items` table. It never trusts prices or totals sent by the browser.
-- Database function `create_customer_order` creates the order and its line items in one database transaction.
-- Customers can retrieve only their own order history. Database Row Level Security is enabled on customer order tables.
-- Online-payment UI selections are stored as `unpaid`; the backend has no payment gateway integration and has no endpoint that can mark those orders paid.
-- `ORDERS_ENABLED` and `MENU_PRICES_VERIFIED` are deliberately false in `.env.example`. Order placement remains blocked until the business has reviewed its menu and fulfilment details.
+- The order API reads prices from the Supabase `menu_items` table and does not trust prices or totals sent by the browser.
+- The `create_customer_order` database function creates an order and its line items in one transaction.
+- Customers can retrieve only their own order history. Row Level Security is enabled on the customer order tables.
+- Online-payment selections remain unpaid; no online transaction is performed.
 
-**Important business setup:** the current dish names, prices, restaurant identity, address, operating hours and delivery policy are project content, not verified details for a real operating restaurant. Replace or verify them before accepting customer orders. No online transaction is performed by this website.
 
 ## Deployment
 

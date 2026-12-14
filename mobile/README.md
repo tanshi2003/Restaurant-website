@@ -1,13 +1,13 @@
 # Saffron & Stone Mobile App
 
-Cross-platform Android and iOS application built with Expo, React Native and TypeScript.
+Android and iOS restaurant app built with Expo, React Native and TypeScript.
 
 ## Requirements
 
-- Node.js 22.13 or newer (Expo SDK 58 requirement).
+- Node.js 22.13 or newer.
 - npm.
 - Expo Go on an Android phone for the first device preview.
-- A working internet connection.
+- Internet connection.
 
 ## Start on Windows
 
@@ -16,20 +16,20 @@ Open PowerShell in this `mobile` directory:
 ```powershell
 npm install
 Copy-Item .env.example .env
-npx expo install --fix
 npx expo start
 ```
+
+If you already created `.env`, do not copy it again unless you need to recreate the local file.
 
 The Expo terminal displays a QR code.
 
 ## Open on Android
 
-1. Install **Expo Go** from Google Play on your Android phone.
+1. Install [Expo Go from Google Play](https://play.google.com/store/apps/details?id=host.exp.exponent).
 2. Connect the phone and development computer to the same Wi-Fi network.
 3. Keep the Expo terminal running.
-4. Open Expo Go on the phone and tap **Scan QR code**.
+4. Open Expo Go and tap **Scan QR code**.
 5. Scan the QR code shown in the terminal.
-6. Expo Go opens the Saffron & Stone preview. Keep the terminal running while testing.
 
 If the network blocks local connections, stop the server and run:
 
@@ -37,7 +37,7 @@ If the network blocks local connections, stop the server and run:
 npx expo start --tunnel
 ```
 
-Then scan the new QR code. Tunnel mode can be slower, but it avoids many Wi-Fi/router restrictions.
+Then scan the new QR code.
 
 ## Keep the menu in sync
 
@@ -47,7 +47,7 @@ The app catalogue is generated from the website's `menu-data.js` source. After u
 npm run sync-menu
 ```
 
-This regenerates `src/data/menu.json` with the same customer-visible rules used by the website (available, image-ready, non-hidden, non-veg excluded). Commit the updated JSON with the website menu changes.
+This regenerates `src/data/menu.json` using the customer-visible menu rules.
 
 ## Development commands
 
@@ -56,32 +56,43 @@ npm start
 npm run android
 npm run ios
 npm run typecheck
+npm run sync-menu
 ```
 
-On Windows, the Android phone + Expo Go path is the easiest first test. The iOS simulator requires macOS, but cloud builds and TestFlight can be used later for iPhone testing.
+## App features
 
-## Current implementation
+- Home, Menu, Bag, Orders and Account tabs.
+- Current customer-visible menu catalogue and dish photography.
+- Search and category filters.
+- Persistent bag using AsyncStorage.
+- Supabase email/password sign-up and sign-in.
+- Successful sign-in returns to Home. After account creation, the customer is returned to the Sign In form.
+- Editable saved Home, Work and Other delivery addresses.
+- Foreground location permission to suggest a delivery address. Customers review and edit the result before saving. The app does not track location in the background.
+- COD checkout with order summary and confirmation.
+- UPI, cards and wallets are marked **Coming soon** and are not charged.
+- Customer order history through the secured `restaurant-orders` Edge Function.
+- Olive AI chat through the existing Vercel Gemini endpoint.
 
-- Native Home, Menu, Bag, Orders and Account tabs.
-- Customer-visible menu data sourced from the website's 313 image-ready items.
-- Existing website dish photography loaded from GitHub Pages.
-- Persistent shopping bag using AsyncStorage.
-- Supabase email/password sign-in and sign-up with a secure device session.
-- Authenticated order history using the existing `restaurant-orders` Edge Function.
-- Olive chat connected to the existing Vercel Gemini endpoint.
-- Checkout is a review-only screen while actual order placement remains disabled.
+## Order behaviour
 
-## Configuration
+The mobile app submits authenticated Cash on Delivery orders to Supabase. The database calculates totals using the stored menu prices and current order function rules. The configured delivery fee is ₹35 below ₹799 and free from ₹799.
 
-The public Supabase URL and Publishable key are in `.env.example`. These are browser/mobile public credentials protected by Supabase Row Level Security. Do not put a Supabase Secret/service-role key or Gemini API key in the mobile app.
+Online payment is not integrated. Order placement in the existing GitHub Pages website remains disabled; COD checkout is currently enabled in the mobile app.
 
-## Architecture
+**Operational limitation:** orders are saved in the database and appear in the customer's Order History, but an owner/staff order dashboard and automatic restaurant alerts have not yet been connected. Add and test that restaurant-side workflow before promoting the app for public customer orders.
 
-- Expo + React Native + TypeScript
-- Expo Router
-- Supabase Auth and PostgreSQL
-- Supabase Edge Function for customer order history
-- Existing Vercel API for Olive / Gemini
-- Zustand + AsyncStorage for the shopping bag
+## Configuration and secrets
 
-The shared mobile app lives in this `mobile/` directory. It does not change the GitHub Pages website.
+The mobile `.env.example` contains the public Supabase URL, Supabase Publishable key and API endpoints. These public client values are protected by authentication and Row Level Security.
+
+Never put a Supabase Secret/service-role key or Gemini API key in the mobile app. Gemini credentials stay on Vercel.
+
+## Distribution
+
+- Expo Go QR code: developer preview only; the development server must remain running.
+- EAS internal Android build: shareable APK link for testers.
+- Google Play: production Android App Bundle submission.
+- iOS: TestFlight for beta testing, then App Store review.
+
+See [EAS build profiles](eas.json) for Android APK and production build settings.

@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "Saffron & Stone",
+    "slug": "saffron-stone",
+    "scheme": "saffronstone",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.tanshi.saffronstone"
+    },
+    "android": {
+      "package": "com.tanshi.saffronstone",
+      "adaptiveIcon": {
+        "backgroundColor": "#315B42"
+      }
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

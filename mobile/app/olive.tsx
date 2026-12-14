@@ -34,7 +34,8 @@ type Action = {
 };
 
 type Suggestion = {
-  id: number;
+  id?: number;
+  dish_id?: number;
   name?: string;
   price?: number;
   diet?: "veg" | "nonveg" | "unknown";
@@ -138,15 +139,22 @@ export default function OliveScreen() {
       }
 
       const reply = String(data.reply || "I couldn't put together an answer just yet.");
-      const suggestions = !actions.length && Array.isArray(data.suggestions)
-        ? (data.suggestions as Suggestion[])
+      // The chat API may return suggestion IDs as either id or dish_id.
+      // Normalize both shapes so menu recommendations always become tappable cards.
+      const rawSuggestions = Array.isArray(data.suggestions)
+        ? data.suggestions
+        : Array.isArray(data.items)
+          ? data.items
+          : [];
+      const suggestions = !actions.some((action) => action.type === "add_to_cart")
+        ? (rawSuggestions as Suggestion[])
         : [];
       const previousUserText = nextMessages.filter((turn) => turn.role === "user").slice(-2)[0]?.text || "";
       const isShowMore = /^(show more|show me more|more options|more dishes|see more|another few|more please|more of these)$/i.test(message);
       const suggestionKey = (isShowMore && previousUserText ? previousUserText : message).toLowerCase().replace(/\s+/g, " ").trim();
       const shownForQuery = shownDishIds.current.get(suggestionKey) || new Set<number>();
       const dishIds = [...new Set(suggestions
-        .map((item) => Number(item.id))
+        .map((item) => Number(item.id ?? item.dish_id))
         .filter((id) => Number.isSafeInteger(id) && menuItems.some((dish) => dish.id === id) && !shownForQuery.has(id)))]
         .slice(0, 8);
 
@@ -258,8 +266,9 @@ export default function OliveScreen() {
         <TextInput
           value={input}
           onChangeText={setInput}
-          placeholder="Tell me what you fancy..."
+          placeholder="Message Olive..."
           placeholderTextColor={theme.colors.muted}
+          selectionColor={theme.colors.green}
           style={styles.input}
           multiline={false}
           returnKeyType="send"
@@ -302,7 +311,7 @@ const styles = StyleSheet.create({
   retryButton: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1, borderColor: theme.colors.line, backgroundColor: theme.colors.greenSoft, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
   retryText: { color: theme.colors.green, fontSize: 11, fontWeight: "800" },
   composer: { flexDirection: "row", flexShrink: 0, alignItems: "center", gap: 10, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, borderTopWidth: 1, borderTopColor: theme.colors.line, backgroundColor: theme.colors.white, elevation: 5 },
-  input: { flex: 1, height: 48, minHeight: 48, minWidth: 0, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 0, borderWidth: 1, borderColor: theme.colors.line, backgroundColor: theme.colors.white, color: theme.colors.ink, fontSize: 13, lineHeight: 18, includeFontPadding: false, textAlign: "left", textAlignVertical: "center" },
+  input: { flex: 1, height: 56, minHeight: 56, minWidth: 0, borderRadius: 999, paddingHorizontal: 20, paddingVertical: 0, borderWidth: 1, borderColor: theme.colors.line, backgroundColor: theme.colors.white, color: theme.colors.ink, fontSize: 16, lineHeight: 22, includeFontPadding: false, textAlign: "left", textAlignVertical: "center" },
   send: { width: 44, height: 44, flexShrink: 0, borderRadius: 22, backgroundColor: theme.colors.green, alignItems: "center", justifyContent: "center" },
   sendDisabled: { opacity: 0.45 }
 });

@@ -1,6 +1,6 @@
 # Supabase setup for Saffron & Stone
 
-The public restaurant website stays on GitHub Pages. Supabase provides customer authentication, Postgres and the secure order API through Edge Functions. No Vercel project is needed.
+The public restaurant website stays on GitHub Pages. Supabase provides customer authentication, Postgres and the secure order API through Edge Functions. The existing Vercel deployment is retained only for Olive AI's Gemini chat endpoint; it is not used by customer accounts or order history.
 
 ## Existing project
 

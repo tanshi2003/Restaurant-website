@@ -76,12 +76,13 @@ export default function OliveScreen() {
   }
 
   return (
-    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={Platform.OS === "ios" ? 8 : 0}>
       <Stack.Screen options={{ title: "Meet Olive", headerShown: true, headerStyle: { backgroundColor: theme.colors.green }, headerTintColor: "#FFFFFF", headerTitleStyle: { fontFamily: "serif" } }} />
       <View style={styles.intro}><Ionicons name="sparkles" size={18} color={theme.colors.orange} /><Text style={styles.introText}>Your Saffron & Stone food guide</Text></View>
       <FlatList
         style={styles.messages}
         contentContainerStyle={styles.messageList}
+        keyboardShouldPersistTaps="handled"
         data={messages}
         keyExtractor={(_, index) => String(index)}
         renderItem={({ item }) => <View style={[styles.bubble, item.role === "user" ? styles.userBubble : styles.assistantBubble]}><Text style={[styles.messageText, item.role === "user" && styles.userText]}>{item.text}</Text></View>}
@@ -93,7 +94,7 @@ export default function OliveScreen() {
         <Pressable onPress={() => router.push("/(tabs)/bag")}><Text style={styles.quickText}>My bag</Text></Pressable>
       </View>
       <View style={styles.composer}>
-        <TextInput value={input} onChangeText={setInput} placeholder="Tell me what you fancy…" placeholderTextColor={theme.colors.muted} style={styles.input} multiline />
+        <TextInput value={input} onChangeText={setInput} placeholder="Tell me what you fancy…" placeholderTextColor={theme.colors.muted} style={styles.input} multiline={false} returnKeyType="send" blurOnSubmit onSubmitEditing={() => sendMessage()} textAlignVertical="center" />
         <Pressable disabled={busy || !input.trim()} onPress={() => sendMessage()} style={[styles.send, (busy || !input.trim()) && styles.sendDisabled]}><Ionicons name="arrow-up" size={20} color="#FFFFFF" /></Pressable>
       </View>
     </KeyboardAvoidingView>
@@ -114,8 +115,8 @@ const styles = StyleSheet.create({
   typingText: { color: theme.colors.muted, fontSize: 10 },
   quick: { flexDirection: "row", flexWrap: "wrap", gap: 7, paddingHorizontal: 13, paddingBottom: 10 },
   quickText: { color: theme.colors.green, borderColor: theme.colors.line, borderWidth: 1, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 8, fontSize: 10, fontWeight: "800", overflow: "hidden" },
-  composer: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, paddingVertical: 11, borderTopWidth: 1, borderTopColor: theme.colors.line, backgroundColor: theme.colors.white },
-  input: { flex: 1, minHeight: 42, maxHeight: 100, borderRadius: 999, paddingHorizontal: 15, paddingVertical: 10, borderWidth: 1, borderColor: theme.colors.line, color: theme.colors.ink, fontSize: 12 },
+  composer: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: 1, borderTopColor: theme.colors.line, backgroundColor: theme.colors.white },
+  input: { flex: 1, height: 48, minWidth: 0, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 0, borderWidth: 1, borderColor: theme.colors.line, color: theme.colors.ink, fontSize: 13, includeFontPadding: false, textAlignVertical: "center" },
   send: { width: 42, height: 42, borderRadius: 22, backgroundColor: theme.colors.green, alignItems: "center", justifyContent: "center" },
   sendDisabled: { opacity: 0.45 }
 });

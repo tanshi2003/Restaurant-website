@@ -593,6 +593,16 @@ async function sendChat(text){
  document.querySelectorAll(".quick [data-q]").forEach(b=>b.disabled=true);
  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),35000);
  try{
+  if(/^(show )?(my )?(bag|cart)$/i.test(message)){
+   typing.remove();
+   openCartFromOlive();
+   const count=getCurrentBag().reduce((sum,item)=>sum+item.quantity,0);
+   const directReply=count?"Here’s your current bag. You can change quantities or continue to dine-in checkout in the bag panel.":"Your bag is empty. Add a dish from the menu or ask me for a recommendation.";
+   bubble(directReply,"assistant");
+   chatHistory.push({role:"user",text:message},{role:"model",text:directReply});saveOliveSession();
+   setChatStatus("AI food guide · online","online");chatHealthChecked=true;
+   return;
+  }
   const pendingHistory=[...chatHistory,{role:"user",text:message}].slice(-10);
   const response=await fetch(CHAT_API_URL,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({history:pendingHistory,catalog:getOliveCatalog(),currentCart:getCurrentBag()}),signal:controller.signal});
   const data=await response.json().catch(()=>({error:"Olive returned an unreadable response."}));

@@ -96,7 +96,7 @@ function retrieve(message,catalog,history){
    if(filters.diet&&dish.diet!==filters.diet)return false;
    if(filters.maxPrice!==null&&Number(dish.price)>filters.maxPrice)return false;
    if(filters.category&&dish.cat!==filters.category)return false;
-   if(filters.spicy&&!/spicy|chilli|chili|hot|schezwan|peri peri/i.test(dish.name+" "+dish.desc+" "+dish.keywords))return false;
+   if(filters.spicy&&(/drink|beverage|juice|mocktail|shake|smoothie|coffee|tea|lassi|mojito|lemonade|soda|water/i.test(dish.cat+" "+dish.name+" "+dish.section+" "+dish.subcategory)||!/spicy|chilli|chili|schezwan|peri peri|tandoori|tikka|kebab|manchurian|momo/i.test(dish.name+" "+dish.desc+" "+dish.keywords)))return false;
    return true;
   }).sort((a,b)=>Number(a.price)-Number(b.price));
   if(showMore){

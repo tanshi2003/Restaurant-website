@@ -603,8 +603,8 @@ function refreshOliveSuggestionCards(){
 function friendlyOliveError(status,data,error){
  const code=data&&data.code;
  if(code==="API_KEY_MISSING")return "Olive’s AI server is deployed, but GEMINI_API_KEY is missing in Supabase Edge Functions. Add it under Project Settings → Environment Variables, then redeploy.";
- if(code==="API_KEY_REJECTED")return "Google rejected the Gemini API key. Check that GEMINI_API_KEY in Vercel is a valid key created for the Gemini API.";
- if(code==="MODEL_NOT_FOUND")return "The configured Gemini model was not found. Check GEMINI_MODEL in Vercel or remove it to use the default model.";
+ if(code==="API_KEY_REJECTED")return "Google rejected the Gemini API key. Check that GEMINI_API_KEY in Supabase Edge Function secrets is a valid key created for the Gemini API.";
+ if(code==="MODEL_NOT_FOUND")return "The configured Gemini model was not found. Check GEMINI_MODEL in Supabase Edge Function secrets or remove it to use the default model.";
  if(code==="GEMINI_QUOTA")return "Olive has reached the Gemini API quota or rate limit. Check the API usage limits in Google AI Studio and try again later.";
  if(code==="GEMINI_UPSTREAM"||code==="GEMINI_REQUEST_INVALID"||code==="GEMINI_REQUEST_FAILED")return "Olive’s AI request failed ("+(data.upstreamStatus||"unknown")+", "+(data.upstreamCode||code)+"). Please retry. If it keeps happening, check the Supabase Edge Function logs and GEMINI_MODEL setting.";
  if(error&&error.name==="AbortError")return "Olive took too long to answer. Please try again.";

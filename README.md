@@ -1,107 +1,116 @@
 # Saffron & Stone 🍽️
 
-Saffron & Stone is a responsive restaurant and café website built with HTML, CSS and vanilla JavaScript. The public site is hosted on GitHub Pages.
+Saffron & Stone is a responsive restaurant and café platform with a public website and an Expo / React Native mobile app.
 
 **Live website:** https://tanshi2003.github.io/Restaurant-website/
 
 ## Current menu
 
-The source catalogue in menu-data.js contains **780 records**. The customer-facing menu currently shows **313 items across 11 collections**. Of those visible items, 308 are labelled vegetarian and five are marked **Check with kitchen**.
+The source catalogue in `menu-data.js` contains 780 records. The customer-facing menu currently shows **313 dishes and drinks across 11 collections**. Of those visible items, 308 are labelled vegetarian and five are marked **Check with kitchen**.
 
-The site hides dishes that are unavailable, have no suitable image, belong to a hidden collection, or are labelled non-vegetarian. Olive receives the same customer-visible catalogue, so it should not recommend or add hidden dishes. Photo credits and licence information are recorded in assets/dishes/ATTRIBUTION.md where available.
+The customer menu hides dishes that are unavailable, have no suitable image, belong to a hidden collection, or are labelled non-vegetarian. Olive receives the customer-visible catalogue and should not recommend or add hidden dishes. Image credits and licence information are recorded in `assets/dishes/ATTRIBUTION.md` where available.
 
 ## Features
 
-- Responsive restaurant landing page and category picker.
-- Searchable menu with category and dietary filters.
-- Customer-visible dish cards with prices and image credits.
+- Responsive restaurant website with searchable menu and category filters.
+- Customer-facing dish cards with prices and image credits.
 - Shopping bag with quantity controls and browser-side persistence.
 - Olive, an AI food guide powered by Google Gemini, for menu questions, recommendations and bag management.
-- Supabase customer accounts with sign-up, sign-in, password reset, profile details and preferences.
-- Customer order history through a secured Supabase Edge Function.
+- Supabase customer accounts: sign-up, sign-in, password reset, profiles and preferences.
+- Customer order history through an authenticated Supabase Edge Function.
 - Dine-in ordering on the website and mobile app, with payment at the reception counter.
+- Expo / React Native app for Android and iOS.
 
-## What is and is not connected
+## Platform and service status
 
-| Capability | Current status |
+| Capability | Implementation / status |
 | --- | --- |
-| Customer accounts and profile | Supabase Auth |
-| Customer profile and preferences | Supabase user metadata |
-| Order history | Supabase Edge Function, authenticated and user-scoped |
-| Olive AI chat | Vercel serverless function + Google Gemini |
-| Add/update/remove items in the bag | Supported by the website and Olive |
-| Dine-in order placement | Authenticated order creation from website and app; pay at reception |
-| Online payment transactions | Not integrated; UPI/cards/wallets are coming soon |
+| Public website hosting | GitHub Pages |
+| Mobile app | Expo / React Native |
+| Customer authentication | Supabase Auth |
+| Customer profiles and preferences | Supabase user metadata |
+| Database | Supabase Postgres |
+| Order history and dine-in order creation | Authenticated Supabase Edge Function |
+| Olive AI chat | Google Gemini through the existing Vercel-hosted API endpoint |
+| Add, update and remove bag items | Website and mobile app; Olive supports validated bag actions |
+| Dine-in order payment | Pay at the reception counter |
+| Online payment transactions | Not integrated |
 | Table reservations | Not integrated |
 | Live staff messaging / handoff | Not integrated |
 | WhatsApp ordering | Not integrated |
+| Home delivery checkout | Not available; customers are asked to call the restaurant |
 
-Olive only has tools for actions the website currently supports: add items, update quantities, remove items, show the bag and open checkout. It must not claim that a booking or staff handoff has been submitted.
+**Hosting clarification:** GitHub Pages serves the public website. Supabase handles authentication, database and order services. The repository also currently contains a Vercel deployment configuration for the Olive API only. Vercel does not host the public website, customer accounts or order database. The Vercel reference is still present in the source code and must remain documented unless the Olive API is migrated to another backend.
+
+Olive can currently add items, update quantities, remove items, show the bag and open checkout. It must not claim that a booking or staff handoff has been submitted.
 
 ## Mobile app (Android + iOS)
 
-The Expo / React Native mobile app is maintained separately in [mobile/](mobile/).
+The Expo / React Native app is maintained in [mobile/](mobile/).
 
-It includes Home, Menu, Bag, Orders, Account, dine-in checkout, optional table number, counter-payment instructions, order confirmation and Olive AI. For home delivery, customers are asked to call the restaurant. Orders are stored in Supabase, but an owner/staff order queue and automatic restaurant alerts are not yet connected.
+It includes Home, Menu, Bag, Orders, Account, dine-in checkout, optional table number, counter-payment instructions, order confirmation and Olive AI.
 
-See [mobile/README.md](mobile/README.md) for setup instructions and the Android Expo Go QR-code testing flow.
+For home delivery, customers are asked to call the restaurant. Orders are stored in Supabase, but a restaurant-side order queue and automatic staff alerts are not yet connected.
+
+See [mobile/README.md](mobile/README.md) for setup instructions and Android Expo Go testing.
 
 ## Architecture
 
-- **GitHub Pages:** serves the static frontend.
-- **Supabase Auth and Postgres:** customer authentication, profiles, saved preferences and order data.
-- **Supabase Edge Function:** restaurant-orders serves authenticated order history and contains a guarded order-creation path.
-- **Vercel:** runs api/chat.mjs for Olive AI only. Vercel is not used for customer accounts or order history.
+- **GitHub Pages:** serves the static public website.
+- **Expo / React Native:** mobile application.
+- **Supabase Auth and Postgres:** customer authentication, profiles, preferences and order data.
+- **Supabase Edge Function:** `restaurant-orders` provides authenticated order history and dine-in order creation.
+- **Vercel:** currently hosts the serverless API in `api/chat.mjs`, which calls Google Gemini for Olive AI. It is not used for the website frontend or Supabase account/order services.
 
-### Olive AI deployment
+### Olive AI API
 
-The frontend calls the current Vercel endpoint:
+The website and mobile app call the existing Olive API endpoint:
 
-~~~text
+```text
 https://restaurant-website-psi-umber.vercel.app/api/chat
-~~~
+```
 
-The endpoint source is api/chat.mjs; vercel.json configures the Vercel deployment.
+The API source is `api/chat.mjs`, and `vercel.json` contains its deployment configuration.
 
-1. Deploy this repository to Vercel with the project root as the root directory.
-2. In Vercel **Settings → Environment Variables**, add GEMINI_API_KEY for the Production environment.
-3. Keep the key server-side. Never add it to index.html, config.js, menu-data.js or any other browser file.
-4. Redeploy the Vercel project after changing environment variables.
-5. Open the endpoint URL above. A healthy GET response should report configured: true.
+The API requires a server-side `GEMINI_API_KEY`. Keep this secret out of browser code and the mobile app. The optional `GEMINI_MODEL` environment variable overrides the default model configured in `api/chat.mjs`.
 
-The default model is gemini-3.5-flash-lite. An optional GEMINI_MODEL environment variable can override it. Remove an override if that model is unavailable to the configured Gemini API key.
+For local or alternate deployments, configure the website's `RESTAURANT_CHAT_ENDPOINT` or the mobile app's `EXPO_PUBLIC_OLIVE_CHAT_URL` to point to the appropriate API endpoint. The replacement endpoint must implement the same request and response contract used by the clients. Changing these URLs alone does not migrate or deploy the backend.
 
-### Supabase accounts and order history
+### Supabase accounts and orders
 
-The public Supabase project URL and Publishable key are stored in config.js. A Publishable key is intended for browser use; never place a Supabase Secret/service-role key in this repository.
+The public Supabase project URL and Publishable key are stored in `config.js`. A Publishable key is intended for browser use. Never put a Supabase Secret/service-role key in public website code or the mobile app.
 
-The order-history function is:
+The order function is:
 
-~~~text
+```text
 https://btlhqtqmonwtnjjyfcce.supabase.co/functions/v1/restaurant-orders
-~~~
+```
 
-Its source is supabase/functions/restaurant-orders/index.ts. JWT verification is enabled. The function verifies the signed-in customer's session, returns only that customer's orders, and accepts dine-in orders from both the website and mobile app. Orders carry an optional table number and are marked for payment at the reception counter. Online payment and in-app home delivery are not enabled.
+Its source is `supabase/functions/restaurant-orders/index.ts`. JWT verification is enabled. The function verifies the signed-in customer's session, returns only that customer's orders, and supports dine-in order creation from the website and mobile app.
+
+Orders can include an optional table number and are marked for payment at the reception counter. Online payment and in-app home delivery are not enabled.
 
 For project configuration, schema deployment, authentication redirect URLs and testing steps, see [supabase/SETUP.md](supabase/SETUP.md).
 
-**Website and mobile dine-in ordering are enabled** through the authenticated Supabase Edge Function and use prices stored in `menu_items`. Dine-in orders have no delivery fee and are paid at reception. Home delivery is handled by phone with the restaurant. Online payment is not integrated. Before public launch, add and test a restaurant-side order queue or alert workflow so staff can see incoming orders; customer order history alone does not notify the kitchen or reception.
+**Before public launch:** add and test a restaurant-side order queue or alert workflow so staff can see incoming orders. Customer order history alone does not notify the kitchen or reception.
 
-## Run locally
+## Run the website locally
 
 From the repository root:
 
-~~~bash
+```bash
 python -m http.server 8000
-~~~
+```
 
-Open http://localhost:8000/ when serving from the repository root.
+Open http://localhost:8000/.
 
-The customer site can be previewed locally. Olive still requires the Vercel chat endpoint and a valid server-side Gemini API key. The Supabase functions also need the configured Supabase project.
+The static website can be previewed locally. Olive requires its configured API endpoint and a valid server-side Gemini API key. Supabase-backed account and order features require the configured Supabase project.
+
+For mobile setup and testing, follow [mobile/README.md](mobile/README.md).
 
 ## Main files
 
-~~~text
+```text
 .
 ├── index.html
 ├── menu-data.js
@@ -109,6 +118,7 @@ The customer site can be previewed locally. Olive still requires the Vercel chat
 ├── account-checkout.js
 ├── api/
 │   └── chat.mjs
+├── vercel.json
 ├── supabase/
 │   ├── schema.sql
 │   ├── migrations/
@@ -117,11 +127,17 @@ The customer site can be previewed locally. Olive still requires the Vercel chat
 │   └── functions/
 │       └── restaurant-orders/
 │           └── index.ts
+├── mobile/
+│   ├── app/
+│   ├── src/
+│   └── README.md
 └── assets/
     └── dishes/
         └── ATTRIBUTION.md
-~~~
+```
 
 ## Before enabling real orders
 
-Confirm the restaurant's identity and contact details, current menu prices, table numbering, operating hours and cancellation policy. Review every dish image and its licence. Verify dietary and allergen information with the kitchen. Test dine-in ordering end to end and add the restaurant-side order queue before promoting QR ordering to customers. No payment gateway is connected; payment is made at reception.
+Confirm the restaurant's identity and contact details, current menu prices, table numbering, operating hours and cancellation policy. Review dish images and their licences. Verify dietary and allergen information with the kitchen. Test dine-in ordering end to end and add the restaurant-side order queue before promoting QR ordering to customers.
+
+No payment gateway is connected. Dine-in customers pay at reception.

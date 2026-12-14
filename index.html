@@ -396,8 +396,7 @@ html[data-theme="dark"] .resend-confirmation{color:#edb078}
 <button class="chatfab" id="chatFab">✳ Ask our food guide</button><section class="chatbox" id="chatBox"><div class="chathead"><div><strong>Meet Olive 🌿</strong><small id="chatStatus">Connecting to Olive…</small></div><button id="closeChat" class="iconbtn" style="background:#ffffff25;color:white">✕</button></div><div class="chatmessages" id="chatMessages"><div class="bubble">Hey, I’m Olive 🌿 I can find dishes even when the spelling is a little wild, explain the menu, add items to your bag and update quantities. Tell me what you’d like!</div></div><div class="quick"><button data-q="Add 1 Veg Kolhapuri">Add Veg Kolhapuri 🥬</button><button data-q="Show vegetarian dishes under ₹300">Veg under ₹300 🥬</button><button data-q="Show my bag">My bag 🛍️</button><button data-q="I want something spicy and filling">Spicy & filling 🌶️</button></div><div class="chat-footnote">Olive can help you choose dishes and manage your bag. For home delivery, please call the restaurant.</div><form class="chatinput" id="chatForm"><input id="chatInput" placeholder="Tell me what you fancy…" autocomplete="off"><button aria-label="Send">↑</button></form></section><div class="toast" id="toast"></div>
 <script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="menu-data.js"></script>
 <script>
-const CHAT_API_URL = window.RESTAURANT_CHAT_ENDPOINT ||
-  "https://btlhqtqmonwtnjjyfcce.supabase.co/functions/v1/olive-chat";
+const CHAT_API_URL = "https://btlhqtqmonwtnjjyfcce.supabase.co/functions/v1/olive-chat";
 
 const dishes = window.MENU_ITEMS || [];
 function isMenuDishVisible(d){return Boolean(d&&d.imageStatus==="ready"&&d.available!==false)}

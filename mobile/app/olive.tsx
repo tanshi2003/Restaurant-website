@@ -52,7 +52,7 @@ export default function OliveScreen() {
   const [busy, setBusy] = useState(false);
   const listRef = useRef<FlatList<Message>>(null);
   const sendingRef = useRef(false);
-  const shownDishIds = useRef(new Set<number>());
+  const shownDishIds = useRef(new Map<string, Set<number>>());
 
   const addItem = useCartStore((state) => state.addItem);
   const setQuantity = useCartStore((state) => state.setQuantity);
@@ -129,12 +129,17 @@ export default function OliveScreen() {
       const suggestions = !actions.length && Array.isArray(data.suggestions)
         ? (data.suggestions as Suggestion[])
         : [];
+      const previousUserText = nextMessages.filter((turn) => turn.role === "user").slice(-2)[0]?.text || "";
+      const isShowMore = /^(show more|show me more|more options|more dishes|see more|another few|more please|more of these)$/i.test(message);
+      const suggestionKey = (isShowMore && previousUserText ? previousUserText : message).toLowerCase().replace(/\\s+/g, " ").trim();
+      const shownForQuery = shownDishIds.current.get(suggestionKey) || new Set<number>();
       const dishIds = [...new Set(suggestions
         .map((item) => Number(item.id))
-        .filter((id) => Number.isSafeInteger(id) && menuItems.some((dish) => dish.id === id) && !shownDishIds.current.has(id)))]
+        .filter((id) => Number.isSafeInteger(id) && menuItems.some((dish) => dish.id === id) && !shownForQuery.has(id)))]
         .slice(0, 8);
 
-      dishIds.forEach((id) => shownDishIds.current.add(id));
+      dishIds.forEach((id) => shownForQuery.add(id));
+      shownDishIds.current.set(suggestionKey, shownForQuery);
       const dishNames = dishIds.map((id) => menuItems.find((dish) => dish.id === id)?.name).filter(Boolean);
       const contextText = [reply, ...(dishNames.length ? ["Menu cards shown: " + dishNames.join("; ")] : [])].join("\n");
 

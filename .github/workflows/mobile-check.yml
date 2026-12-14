@@ -17,8 +17,13 @@ jobs:
         with:
           node-version: 24
 
-      - name: Check Olive API and menu sync syntax
-        run: node --check api/chat.mjs && node --check mobile/scripts/sync-menu.mjs
+      - name: Set up Deno for Supabase Edge Functions
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Check Supabase Edge Function and menu sync syntax
+        run: deno check supabase/functions/olive-chat/index.ts supabase/functions/menu-recommendations/index.ts && node --check mobile/scripts/sync-menu.mjs
 
       - name: Verify website and mobile menu parity
         run: node mobile/scripts/verify-menu.mjs

@@ -8,10 +8,24 @@
       "distribution": "internal",
       "android": {
         "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://btlhqtqmonwtnjjyfcce.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_kc3u7RgeV-oFzFxVRO5SdQ_a_xpzidF",
+        "EXPO_PUBLIC_ORDER_FUNCTION_URL": "https://btlhqtqmonwtnjjyfcce.supabase.co/functions/v1/restaurant-orders"
       }
     },
     "production": {
-      "autoIncrement": true
+      "autoIncrement": true,
+      "distribution": "store",
+      "android": {
+        "buildType": "app-bundle"
+      },
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://btlhqtqmonwtnjjyfcce.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_kc3u7RgeV-oFzFxVRO5SdQ_a_xpzidF",
+        "EXPO_PUBLIC_ORDER_FUNCTION_URL": "https://btlhqtqmonwtnjjyfcce.supabase.co/functions/v1/restaurant-orders"
+      }
     }
   }
 }

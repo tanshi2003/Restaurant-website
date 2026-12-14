@@ -16,7 +16,6 @@ export default function BagScreen() {
     quantity
   })).filter((row) => row.dish);
   const subtotal = rows.reduce((sum, row) => sum + (row.dish?.price || 0) * row.quantity, 0);
-  const delivery = rows.length ? (subtotal >= 799 ? 0 : 35) : 0;
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
@@ -50,13 +49,12 @@ export default function BagScreen() {
           <View style={styles.summary}>
             <Text style={styles.summaryTitle}>Order summary</Text>
             <Line label="Subtotal" value={formatPrice(subtotal)} />
-            <Line label="Delivery" value={delivery ? formatPrice(delivery) : "FREE"} />
             <View style={styles.separator} />
             <Line label="Total" value={formatPrice(subtotal + delivery)} strong />
           </View>
           <View style={styles.notice}>
             <Ionicons name="cash-outline" size={18} color={theme.colors.green} />
-            <Text style={styles.noticeText}>Cash on Delivery is available. UPI, cards and wallets are coming soon.</Text>
+            <Text style={styles.noticeText}>Pay at the reception counter for dine-in orders. For home delivery, please call the restaurant.</Text>
           </View>
           <Pressable onPress={() => router.push("/checkout")} style={styles.checkout}><Text style={styles.checkoutText}>Continue to checkout</Text></Pressable>
         </>

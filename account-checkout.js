@@ -14,6 +14,7 @@
   const authMessage = document.getElementById("authMessage");
   const checkoutMessage = document.getElementById("checkoutMessage");
   const placeOrderButton = document.getElementById("placeOrderBtn");
+  const qrTableNumber = String(new URLSearchParams(window.location.search).get("table") || "").trim().slice(0, 20);
 
   let accountClient = null;
   let accountUser = null;
@@ -350,7 +351,7 @@
     const meta = accountUser.user_metadata || {};
     document.getElementById("checkoutName").value = meta.full_name || "";
     document.getElementById("checkoutPhone").value = meta.phone || "";
-    document.getElementById("checkoutTableNumber").value = new URLSearchParams(window.location.search).get("table") || "";
+    document.getElementById("checkoutTableNumber").value = qrTableNumber;
     updateCheckoutSummary();
     message(checkoutMessage, "");
     checkoutModal.classList.add("open");

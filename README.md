@@ -54,9 +54,11 @@ The API uses gemini-3.5-flash-lite by default. You can override it with the Verc
 
 Olive can explain common food styles and suggest listed menu items. Exact recipes, allergens, cross-contamination and kitchen availability are not stored in this sample catalogue, so the bot is instructed not to guess.
 
-## Customer accounts, ordering and payments
+## Customer accounts, ordering and payment UI
 
-The customer account and order flow uses Supabase Auth, Supabase Postgres and a Vercel serverless order API. Online payments use Razorpay Standard Checkout. Passwords are handled by Supabase Auth; the browser never receives the Supabase service-role key or Razorpay secret.
+The customer account and order flow uses Supabase Auth, Supabase Postgres and a Vercel serverless order API. The checkout includes a visual payment-method selector for online payment and cash on delivery.
+
+**Online payments are display-only.** The site does not connect to a payment gateway, open a payment window, generate a UPI QR code, charge a card or collect money. Orders using the online-payment UI are saved with an unpaid status so the restaurant can arrange payment separately. Cash-on-delivery preferences are saved as COD orders.
 
 ### One-time setup
 
@@ -68,23 +70,21 @@ The customer account and order flow uses Supabase Auth, Supabase Postgres and a 
 
        node scripts/sync-menu-to-supabase.mjs
 
-6. Create or activate a Razorpay merchant account. Start with Test Mode API keys. In Razorpay, enable automatic payment capture for the account and make sure the payment methods you intend to offer are active.
-7. In **Vercel → Project → Settings → Environment Variables**, add the values from `.env.example`. Use the Supabase service-role key and Razorpay key secret only as server-side Vercel environment variables. Set `APP_ORIGINS` to the exact website origin, for example `https://tanshi2003.github.io`.
-8. Deploy the branch to Vercel so `/api/orders` is live. Update `orderApiUrl` in `config.js` if the production API has a different domain.
-9. Test sign-up, email confirmation, sign-in, profile updates, COD checkout, successful payment, failed payment and payment cancellation using Razorpay Test Mode.
-10. Only after checking the menu, prices, delivery rules, address, operating hours and fulfilment process, set `MENU_PRICES_VERIFIED=true` and `ORDERS_ENABLED=true` in Vercel and redeploy. Switch to Razorpay Live Mode keys only after the merchant account is approved and test payments work.
+6. In **Vercel → Project → Settings → Environment Variables**, add the values from `.env.example`. Keep the Supabase service-role key server-side. Set `APP_ORIGINS` to the exact website origin, for example `https://tanshi2003.github.io`.
+7. Deploy the branch to Vercel so `/api/orders` is live. Update `orderApiUrl` in `config.js` if the production API has a different domain.
+8. Test sign-up, email confirmation, sign-in, password reset, profile updates, order placement, COD selection and the online-payment UI-only selection.
+9. Only after checking the menu, prices, delivery rules, address, operating hours and fulfilment process, set `MENU_PRICES_VERIFIED=true` and `ORDERS_ENABLED=true` in Vercel and redeploy.
 
 ### What the backend enforces
 
 - Every order request requires a valid Supabase customer session.
 - The order API reads prices from the Supabase `menu_items` table. It never trusts prices or totals sent by the browser.
 - Database function `create_customer_order` creates the order and its line items in one database transaction.
-- Razorpay orders are created server-side in paise. The browser receives only the public key ID and the generated gateway order ID.
-- The server verifies the Razorpay HMAC signature, checks that the payment belongs to the stored order and confirms the captured payment amount before marking the order as paid.
 - Customers can retrieve only their own order history. Database Row Level Security is enabled on customer order tables.
-- `ORDERS_ENABLED` and `MENU_PRICES_VERIFIED` are deliberately false in `.env.example`. Live checkout remains blocked until the business has reviewed its menu and fulfilment details.
+- Online-payment UI selections are stored as `unpaid`; the backend has no payment gateway integration and has no endpoint that can mark those orders paid.
+- `ORDERS_ENABLED` and `MENU_PRICES_VERIFIED` are deliberately false in `.env.example`. Order placement remains blocked until the business has reviewed its menu and fulfilment details.
 
-**Important business setup:** the current dish names, prices, restaurant identity, address, operating hours and delivery policy are project content, not verified details for a real operating restaurant. Replace or verify them before accepting payments or customer orders. Razorpay Test Mode does not collect real money. Live payments require an activated merchant account and Live Mode credentials.
+**Important business setup:** the current dish names, prices, restaurant identity, address, operating hours and delivery policy are project content, not verified details for a real operating restaurant. Replace or verify them before accepting customer orders. No online transaction is performed by this website.
 
 ## Deployment
 
@@ -185,7 +185,7 @@ Olive now uses Gemini function calling and retrieval over the full customer-visi
 
 Website tools: add multiple dishes with quantities, set quantities, remove items, show the bag and open checkout. Olive can also display clickable dish suggestions. The customer bag persists in local storage on that browser. Dish requests with spelling mistakes are matched to canonical menu names; ambiguous requests should trigger a clarification rather than an automatic substitution.
 
-**Integration limits:** table booking, WhatsApp ordering and live staff handoff are not connected. Customer ordering and payment are implemented in this branch, but remain disabled until Supabase, Razorpay, approved menu pricing and the restaurant's fulfilment process are configured.
+**Integration limits:** table booking, WhatsApp ordering, live staff handoff and online payment transactions are not connected. Customer accounts and order placement are implemented in this branch, but remain disabled until Supabase, approved menu pricing and the restaurant's fulfilment process are configured. The payment-method selector is visual only.
 
 ## Current image audit (2026-12-14)
 

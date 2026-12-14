@@ -25,8 +25,8 @@ function rankCandidates(query,catalog){
 }
 function filtersFor(text,catalog=[]){
  const t=normalise(text),f={diet:null,maxPrice:null,category:null,spicy:false};
- if(/\b(vegan|vegetarian|veg)\b/.test(t))f.diet="veg";
- else if(/\b(non veg|nonveg|non vegetarian|nonvegetarian)\b/.test(t))f.diet="nonveg";
+ if(/\b(non veg|nonveg|non vegetarian|nonvegetarian)\b/.test(t))f.diet="nonveg";
+ else if(/\b(vegan|vegetarian|veg)\b/.test(t))f.diet="veg";
  const m=String(text||"").match(/(?:under|below|less than|within|budget(?: of)?|upto|up to)\s*(?:₹|rs\.?\s*)?(\d{2,5})/i);
  if(m)f.maxPrice=Number(m[1]);
  const words=t.split(" ");

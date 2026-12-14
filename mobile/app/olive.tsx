@@ -65,10 +65,12 @@ export default function OliveScreen() {
     cat: dish.category,
     cuisine: dish.cuisine,
     section: dish.section,
+    subcategory: dish.subcategory || "",
+    keywords: dish.keywords || [dish.name, dish.category, dish.section, dish.cuisine].join(" "),
+    aliases: dish.aliases || "",
     price: dish.price,
     diet: dish.diet,
     desc: dish.description,
-    keywords: [dish.name, dish.category, dish.section, dish.cuisine].join(" "),
     image: dish.image,
     available: true,
     imageStatus: "ready"

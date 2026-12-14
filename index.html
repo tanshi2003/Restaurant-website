@@ -601,7 +601,7 @@ async function sendChat(text){
   typing.remove();applyOliveActions(data.actions||[]);bubble(reply,"assistant");
   const previousUserText=chatHistory.filter(turn=>turn.role==="user").slice(-1)[0]?.text||"";
   const isShowMore=/^(show more|show me more|more options|more dishes|see more|another few|more please|more of these)$/i.test(message);
-  const suggestionKey=(isShowMore&&previousUserText?previousUserText:message).toLowerCase().replace(/\\s+/g," ").trim();
+  const suggestionKey=(isShowMore&&previousUserText?previousUserText:message).toLowerCase().replace(/\s+/g," ").trim();
   const shownNames=!(data.actions||[]).length?renderOliveSuggestions(data.suggestions||[],suggestionKey):[];
   const historyReply=[reply,...(shownNames.length?["Menu cards shown: "+shownNames.join("; ")]:[])].join("\n");
   chatHistory.push({role:"user",text:message},{role:"model",text:historyReply});saveOliveSession();

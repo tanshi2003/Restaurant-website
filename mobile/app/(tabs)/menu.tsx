@@ -12,6 +12,8 @@ export default function MenuScreen() {
   const [category, setCategory] = useState("All");
   const [diet, setDiet] = useState<"all" | "veg">("all");
   const addItem = useCartStore((state) => state.addItem);
+  const setQuantity = useCartStore((state) => state.setQuantity);
+  const cartItems = useCartStore((state) => state.items);
   const categories = useMemo(() => ["All", ...Array.from(new Set(menuItems.map((item) => item.category)))], []);
   const filtered = useMemo(() => menuItems.filter((item) => {
     const matchesCategory = category === "All" || item.category === category;
@@ -36,9 +38,9 @@ export default function MenuScreen() {
         <Pressable onPress={() => setDiet("all")} style={[styles.filter, diet === "all" && styles.filterActive]}><Text style={[styles.filterText, diet === "all" && styles.filterTextActive]}>All dishes</Text></Pressable>
         <Pressable onPress={() => setDiet("veg")} style={[styles.filter, diet === "veg" && styles.filterActive]}><Text style={[styles.filterText, diet === "veg" && styles.filterTextActive]}>Vegetarian</Text></Pressable>
       </View>
-      <ScrollView horizontal style={styles.categoryScroll} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categories}>
+      <ScrollView horizontal nestedScrollEnabled keyboardShouldPersistTaps="handled" style={styles.categoryScroll} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categories}>
         {categories.map((item) => (
-          <Pressable key={item} onPress={() => setCategory(item)} style={[styles.category, item === category && styles.categoryActive]}>
+          <Pressable key={item} accessibilityRole="button" accessibilityState={{ selected: item === category }} onPress={() => setCategory(item)} style={[styles.category, item === category && styles.categoryActive]}>
             <Text style={[styles.categoryText, item === category && styles.categoryTextActive]}>{item}</Text>
           </Pressable>
         ))}
@@ -56,6 +58,8 @@ export default function MenuScreen() {
               dish={item}
               compact
               onAdd={() => addItem(item.id)}
+              quantity={cartItems[item.id] || 0}
+              onQuantityChange={(quantity) => setQuantity(item.id, quantity)}
               onPress={() => router.push({ pathname: "/dish/[id]", params: { id: String(item.id) } })}
             />
           </View>
@@ -79,12 +83,12 @@ const styles = StyleSheet.create({
   filterActive: { backgroundColor: theme.colors.green, borderColor: theme.colors.green },
   filterText: { color: theme.colors.muted, fontSize: 10, fontWeight: "700" },
   filterTextActive: { color: theme.colors.white },
-  categoryScroll: { flexGrow: 0, minHeight: 44, maxHeight: 48 },
-  categories: { paddingHorizontal: 20, gap: 8, paddingTop: 2, paddingBottom: 10, alignItems: "center" },
-  category: { minHeight: 38, justifyContent: "center", alignItems: "center", flexShrink: 0, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: theme.colors.line, backgroundColor: theme.colors.white },
-  categoryActive: { backgroundColor: theme.colors.greenSoft, borderColor: theme.colors.green },
-  categoryText: { color: "#54594E", fontSize: 12, fontWeight: "700", includeFontPadding: false, flexShrink: 0 },
-  categoryTextActive: { color: theme.colors.green, fontWeight: "800" },
+  categoryScroll: { flexGrow: 0, flexShrink: 0, height: 54, minHeight: 54, maxHeight: 54, width: "100%" },
+  categories: { flexDirection: "row", flexWrap: "nowrap", width: "100%", paddingHorizontal: 20, gap: 8, paddingTop: 2, paddingBottom: 10, alignItems: "center" },
+  category: { minHeight: 38, minWidth: 68, justifyContent: "center", alignItems: "center", flexShrink: 0, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: "#D8D3C8", backgroundColor: "#FFFEFA" },
+  categoryActive: { backgroundColor: theme.colors.green, borderColor: theme.colors.green },
+  categoryText: { color: theme.colors.ink, fontSize: 12, lineHeight: 16, fontWeight: "800", includeFontPadding: false, flexShrink: 0, textAlign: "center" },
+  categoryTextActive: { color: "#FFFFFF", fontWeight: "900" },
   list: { paddingHorizontal: 20, paddingBottom: 30 },
   columns: { justifyContent: "space-between", gap: 10 },
   cell: { width: "48.5%" },

@@ -28,7 +28,7 @@ Source: `supabase/functions/restaurant-orders/index.ts`
 
 Endpoint: `/functions/v1/restaurant-orders`
 
-The function uses `@supabase/server` in `auth: "user"` mode. It validates the caller's session, queries only that user's order history, and invokes the database order function using the caller-scoped client. Supabase's platform-provided keys are used inside the Edge Function. No secret key is placed in GitHub Pages or browser code.
+The function uses a request-scoped `@supabase/supabase-js` client. It verifies the supplied bearer token with `auth.getUser(token)`, then runs order-history queries with that same token in the client's Authorization header. This keeps Row Level Security scoped to the signed-in customer. It reads the platform-provided Publishable key from `SUPABASE_PUBLISHABLE_KEYS` (with the legacy anon-key environment variable as a fallback). No secret key is placed in GitHub Pages or browser code.
 
 Keep JWT verification enabled. Browser requests include the public Publishable key in `apikey` and the user's access token in `Authorization`.
 

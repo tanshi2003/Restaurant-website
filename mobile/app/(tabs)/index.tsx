@@ -49,7 +49,7 @@ export default function HomeScreen() {
       </View>
 
       <View style={styles.sectionHead}>
-        <View><Text style={styles.eyebrow}>FROM OUR KITCHEN TO YOUR TABLE</Text><Text style={styles.sectionTitle}>Made to make you happy.</Text></View>
+        <View><Text style={styles.eyebrow}>FROM OUR KITCHEN TO YOUR TABLE</Text><Text style={styles.sectionTitle}>Made to make you happy</Text></View>
         <Text style={styles.sectionIntro}>Thoughtful ingredients, big flavours and feel-good favourites.</Text>
       </View>
 

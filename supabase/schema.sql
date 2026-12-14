@@ -67,6 +67,8 @@ create index if not exists orders_user_created_idx
   on public.orders(user_id, created_at desc);
 create index if not exists order_items_order_idx
   on public.order_items(order_id);
+create index if not exists order_items_menu_item_idx
+  on public.order_items(menu_item_id);
 
 alter table public.menu_items enable row level security;
 alter table public.orders enable row level security;

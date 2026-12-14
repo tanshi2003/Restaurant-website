@@ -29,13 +29,13 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      <View style={styles.announcement}><Text style={styles.announcementText}>A LITTLE JOY, FRESHLY MADE · FREE DELIVERY ON ORDERS OVER ₹799</Text></View>
+      <View style={styles.announcement}><Text style={styles.announcementText}>DINE-IN ORDERS · PAY AT RECEPTION</Text></View>
 
       <View style={styles.hero}>
         <View style={styles.heroText}>
           <Text style={styles.eyebrow}>A MODERN INDIAN KITCHEN · FRESHLY MADE</Text>
           <Text style={styles.heading}>Good food.{"\n"}<Text style={styles.headingAccent}>Good mood.</Text>{"\n"}Always.</Text>
-          <Text style={styles.subhead}>Comforting favourites, seasonal plates and little surprises from our kitchen.</Text>
+          <Text style={styles.subhead}>Comforting favourites, seasonal plates and little surprises from our kitchen. For home delivery, please call the restaurant.</Text>
           <View style={styles.ctaRow}>
             <Pressable style={styles.primaryButton} onPress={() => router.push("/(tabs)/menu")}>
               <Text style={styles.primaryText}>Explore menu ↗</Text>

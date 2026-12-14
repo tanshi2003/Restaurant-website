@@ -43,6 +43,7 @@ Before public launch, confirm menu prices, table numbering, operating hours and 
 ## Testing
 
 1. Open the GitHub Pages website and sign in with an existing customer account.
-2. Open Profile, Addresses and Preferences and save a small test change.
-3. Open Order History. It should load an empty list if the account has not placed an order.
-4. Do not enable order placement until business details and pricing have been confirmed.
+2. Add a dish to the bag and open checkout. Confirm there is no delivery address or delivery fee, and that payment is shown as reception-counter payment.
+3. If testing a table QR link, open the website with `?table=12` and confirm the table number appears in checkout.
+4. Place a small dine-in test order and verify it appears in that customer's Order History with payment marked unpaid / at counter.
+5. Confirm staff can see the new order through the restaurant-side order queue before inviting real customers. That queue is not yet implemented.

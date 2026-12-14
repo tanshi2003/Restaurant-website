@@ -8,7 +8,7 @@ This guide connects customer sign-in, profile, saved-address and preferences fea
 2. Choose your organization, then select New project.
 3. Project name: saffron-stone (or another name you prefer).
 4. Choose a strong database password and save it in a password manager. Do not put it in GitHub or send it in chat.
-5. For an India-focused audience, choose South Asia (Mumbai), region ap-south-1, if available. A project's region cannot be changed later.
+5. Your existing saffron-stone project is already created in region ap-northeast-1 (Tokyo). Keep using this project; Supabase project regions cannot be changed later.
 6. Start with the smallest suitable instance or Free plan for initial testing, review the current plan details in the dashboard, and create the project.
 
 ## 2. Create the database tables

@@ -1,5 +1,4 @@
 import { Tabs, router } from "expo-router";
-import { BottomTabBar } from "@react-navigation/bottom-tabs";
 import { Ionicons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, View } from "react-native";
 import { theme } from "@/constants/theme";
@@ -22,48 +21,49 @@ const labels: Record<string, string> = {
 
 export default function TabLayout() {
   return (
-    <Tabs
-      tabBar={(props) => (
-        <View>
-          <BottomTabBar {...props} />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Open Olive food guide"
-            onPress={() => router.push("/olive")}
-            style={styles.oliveFab}
-          >
-            <Ionicons name="sparkles" color="#FFFFFF" size={23} />
-          </Pressable>
-        </View>
-      )}
-      screenOptions={({ route }) => ({
-        headerShown: false,
-        tabBarActiveTintColor: theme.colors.green,
-        tabBarInactiveTintColor: theme.colors.muted,
-        tabBarLabel: labels[route.name] ?? route.name,
-        tabBarLabelStyle: { fontSize: 10, fontWeight: "700", paddingBottom: 4 },
-        tabBarStyle: {
-          height: 66,
-          paddingTop: 8,
-          paddingBottom: 7,
-          backgroundColor: theme.colors.white,
-          borderTopColor: theme.colors.line
-        },
-        tabBarIcon: ({ color, size }) => (
-          <Ionicons name={icons[route.name] ?? "ellipse-outline"} color={String(color)} size={size + 2} />
-        )
-      })}
-    >
-      <Tabs.Screen name="index" />
-      <Tabs.Screen name="menu" />
-      <Tabs.Screen name="bag" />
-      <Tabs.Screen name="orders" />
-      <Tabs.Screen name="account" />
-    </Tabs>
+    <View style={styles.container}>
+      <Tabs
+        screenOptions={({ route }) => ({
+          headerShown: false,
+          tabBarActiveTintColor: theme.colors.green,
+          tabBarInactiveTintColor: theme.colors.muted,
+          tabBarLabel: labels[route.name] ?? route.name,
+          tabBarLabelStyle: { fontSize: 10, fontWeight: "700", paddingBottom: 4 },
+          tabBarStyle: {
+            height: 66,
+            paddingTop: 8,
+            paddingBottom: 7,
+            backgroundColor: theme.colors.white,
+            borderTopColor: theme.colors.line
+          },
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name={icons[route.name] ?? "ellipse-outline"} color={String(color)} size={size + 2} />
+          )
+        })}
+      >
+        <Tabs.Screen name="index" />
+        <Tabs.Screen name="menu" />
+        <Tabs.Screen name="bag" />
+        <Tabs.Screen name="orders" />
+        <Tabs.Screen name="account" />
+      </Tabs>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Open Olive food guide"
+        onPress={() => router.push("/olive")}
+        style={styles.oliveFab}
+      >
+        <Ionicons name="sparkles" color="#FFFFFF" size={23} />
+      </Pressable>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  container: {
+    flex: 1
+  },
   oliveFab: {
     position: "absolute",
     right: 18,

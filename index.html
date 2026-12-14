@@ -195,6 +195,15 @@
         <div id="accountOrders" class="account-orders"><div class="account-empty">Your orders will appear here.</div></div>
       </div>
     </div>
+    <div id="recoveryView" hidden class="account-profile">
+      <h4>Choose a new password</h4>
+      <p>Use at least 8 characters for your new password.</p>
+      <form id="recoveryForm" class="account-form">
+        <div class="field"><label for="recoveryPassword">New password</label><input id="recoveryPassword" type="password" minlength="8" autocomplete="new-password" required></div>
+        <div class="field"><label for="recoveryPasswordConfirm">Confirm new password</label><input id="recoveryPasswordConfirm" type="password" minlength="8" autocomplete="new-password" required></div>
+        <button class="primary" type="submit">Update password</button>
+      </form>
+    </div>
   </section>
 </div>
 <div class="modal" id="checkoutModal">

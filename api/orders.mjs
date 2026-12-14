@@ -1,10 +1,7 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
-
 const SUPABASE_URL = String(process.env.SUPABASE_URL || "").replace(/\/+$/, "");
 const SUPABASE_ANON_KEY = String(process.env.SUPABASE_ANON_KEY || "");
 const SUPABASE_SERVICE_ROLE_KEY = String(process.env.SUPABASE_SERVICE_ROLE_KEY || "");
-const RAZORPAY_KEY_ID = String(process.env.RAZORPAY_KEY_ID || "");
-const RAZORPAY_KEY_SECRET = String(process.env.RAZORPAY_KEY_SECRET || "");
+
 const baseOrigins = [
   "https://tanshi2003.github.io",
   "https://restaurant-website-psi-umber.vercel.app",
@@ -40,7 +37,7 @@ function json(data, status = 200, headers = new Headers()) {
 
 function requireServerConfig() {
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !SUPABASE_SERVICE_ROLE_KEY) {
-    throw Object.assign(new Error("The order service is not fully configured."), { status: 503 });
+    throw Object.assign(new Error("The customer order service is not fully configured."), { status: 503 });
   }
 }
 
@@ -56,11 +53,13 @@ async function supabaseRest(path, options = {}) {
     },
     ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {})
   });
-  const text = await response.text();
+  const responseText = await response.text();
   let data = null;
-  try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+  try { data = responseText ? JSON.parse(responseText) : null; }
+  catch { data = responseText; }
   if (!response.ok) {
-    console.error("Supabase REST error:", response.status, typeof data === "string" ? data.slice(0, 250) : JSON.stringify(data).slice(0, 500));
+    console.error("Supabase REST error:", response.status,
+      typeof data === "string" ? data.slice(0, 250) : JSON.stringify(data).slice(0, 500));
     throw Object.assign(new Error("The order service could not save your request."), { status: 502 });
   }
   return data;
@@ -69,7 +68,7 @@ async function supabaseRest(path, options = {}) {
 async function getCustomer(request) {
   const authorization = request.headers.get("authorization") || "";
   const match = authorization.match(/^Bearer\s+(.+)$/i);
-  if (!match || !SUPABASE_URL || !SUPABASE_ANON_KEY) return null;
+  if (!match) return null;
 
   const response = await fetch(SUPABASE_URL + "/auth/v1/user", {
     headers: { "apikey": SUPABASE_ANON_KEY, "Authorization": "Bearer " + match[1] },
@@ -100,21 +99,20 @@ async function loadOrders(user) {
 async function createCustomerOrder(user, body) {
   if (String(process.env.ORDERS_ENABLED || "").toLowerCase() !== "true" ||
       String(process.env.MENU_PRICES_VERIFIED || "").toLowerCase() !== "true") {
-    throw Object.assign(new Error("Online ordering is being prepared. The restaurant must verify its menu prices and enable order fulfilment before accepting orders."), { status: 503 });
+    throw Object.assign(new Error("Online ordering is not enabled yet. The restaurant must verify its menu prices and fulfilment details first."), { status: 503 });
   }
 
   const customer = cleanCustomer(body.customer);
-  const paymentMethod = body.paymentMethod === "cod" ? "cod" : "razorpay";
-  if (paymentMethod === "razorpay" && (!RAZORPAY_KEY_ID || !RAZORPAY_KEY_SECRET)) {
-    throw Object.assign(new Error("Online payments are not configured yet. Please choose cash on delivery or contact the restaurant."), { status: 503 });
-  }
+  const paymentMethod = body.paymentMethod === "cod" ? "cod" : "online_ui";
 
   const items = Array.isArray(body.items) ? body.items.slice(0, 40).map(item => ({
     id: Number(item?.id),
     quantity: Math.max(0, Math.min(20, Math.floor(Number(item?.quantity) || 0)))
   })).filter(item => Number.isSafeInteger(item.id) && item.id > 0 && item.quantity > 0) : [];
 
-  if (!items.length) throw Object.assign(new Error("Your bag is empty. Add a dish before checkout."), { status: 400 });
+  if (!items.length) {
+    throw Object.assign(new Error("Your bag is empty. Add a dish before checkout."), { status: 400 });
+  }
 
   const order = await supabaseRest("rpc/create_customer_order", {
     method: "POST",
@@ -132,118 +130,17 @@ async function createCustomerOrder(user, body) {
     throw Object.assign(new Error("The restaurant could not create this order. Please try again."), { status: 502 });
   }
 
-  if (paymentMethod === "cod") {
-    return {
-      success: true,
-      paymentMethod: "cod",
-      orderId: order.order_id,
-      total: order.total,
-      currency: "INR",
-      message: "Your order has been received. Pay in cash when it arrives."
-    };
-  }
-
-  try {
-    const razorpayResponse = await fetch("https://api.razorpay.com/v1/orders", {
-      method: "POST",
-      headers: {
-        "Authorization": "Basic " + Buffer.from(RAZORPAY_KEY_ID + ":" + RAZORPAY_KEY_SECRET).toString("base64"),
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        amount: Number(order.total) * 100,
-        currency: "INR",
-        receipt: "ss_" + String(order.order_id).replace(/-/g, "").slice(0, 32),
-        notes: { restaurant_order_id: order.order_id, customer_id: user.id }
-      })
-    });
-
-    const gatewayOrder = await razorpayResponse.json().catch(() => ({}));
-    if (!razorpayResponse.ok || !gatewayOrder.id || Number(gatewayOrder.amount) !== Number(order.total) * 100) {
-      console.error("Razorpay order creation failed:", razorpayResponse.status, gatewayOrder?.error?.description || "Unknown gateway error");
-      throw new Error("The payment provider could not start checkout.");
-    }
-
-    await supabaseRest("orders?id=eq." + encodeURIComponent(order.order_id) + "&user_id=eq." + encodeURIComponent(user.id), {
-      method: "PATCH",
-      body: { razorpay_order_id: gatewayOrder.id }
-    });
-
-    return {
-      success: true,
-      paymentMethod: "razorpay",
-      orderId: order.order_id,
-      razorpayOrderId: gatewayOrder.id,
-      amount: gatewayOrder.amount,
-      currency: "INR",
-      keyId: RAZORPAY_KEY_ID,
-      customer: { name: customer.name, phone: customer.phone, email: user.email }
-    };
-  } catch (error) {
-    await supabaseRest("orders?id=eq." + encodeURIComponent(order.order_id) + "&user_id=eq." + encodeURIComponent(user.id), {
-      method: "PATCH",
-      body: { payment_status: "failed", order_status: "cancelled" }
-    }).catch(() => {});
-    throw Object.assign(new Error(error.message || "The payment provider could not start checkout."), { status: 502 });
-  }
-}
-
-async function verifyPayment(user, body) {
-  if (!RAZORPAY_KEY_ID || !RAZORPAY_KEY_SECRET) {
-    throw Object.assign(new Error("Online payments are not configured."), { status: 503 });
-  }
-
-  const orderId = String(body.orderId || "");
-  const gatewayOrderId = String(body.razorpay_order_id || "");
-  const paymentId = String(body.razorpay_payment_id || "");
-  const signature = String(body.razorpay_signature || "");
-
-  if (!/^[0-9a-f-]{36}$/i.test(orderId) || !gatewayOrderId || !paymentId || !/^[a-f0-9]{64}$/i.test(signature)) {
-    throw Object.assign(new Error("The payment response is incomplete. Please contact the restaurant with your order details."), { status: 400 });
-  }
-
-  const rows = await supabaseRest("orders?select=id,total,razorpay_order_id,payment_status&user_id=eq." +
-    encodeURIComponent(user.id) + "&id=eq." + encodeURIComponent(orderId) + "&limit=1");
-  const order = Array.isArray(rows) ? rows[0] : null;
-  if (!order || order.razorpay_order_id !== gatewayOrderId) {
-    throw Object.assign(new Error("This payment does not match your order."), { status: 400 });
-  }
-  if (order.payment_status === "paid") {
-    return { success: true, orderId: order.id, message: "Payment was already confirmed." };
-  }
-
-  const expected = createHmac("sha256", RAZORPAY_KEY_SECRET)
-    .update(gatewayOrderId + "|" + paymentId)
-    .digest("hex");
-  const expectedBuffer = Buffer.from(expected, "hex");
-  const receivedBuffer = Buffer.from(signature, "hex");
-  if (expectedBuffer.length !== receivedBuffer.length || !timingSafeEqual(expectedBuffer, receivedBuffer)) {
-    throw Object.assign(new Error("Payment verification failed. No successful payment has been recorded."), { status: 400 });
-  }
-
-  const paymentResponse = await fetch("https://api.razorpay.com/v1/payments/" + encodeURIComponent(paymentId), {
-    headers: {
-      "Authorization": "Basic " + Buffer.from(RAZORPAY_KEY_ID + ":" + RAZORPAY_KEY_SECRET).toString("base64")
-    },
-    cache: "no-store"
-  });
-  const payment = await paymentResponse.json().catch(() => ({}));
-  if (!paymentResponse.ok || payment.order_id !== gatewayOrderId ||
-      Number(payment.amount) !== Number(order.total) * 100 ||
-      payment.currency !== "INR" || payment.status !== "captured") {
-    throw Object.assign(new Error("The payment has not been captured yet. Check your payment status before retrying."), { status: 409 });
-  }
-
-  await supabaseRest("orders?id=eq." + encodeURIComponent(order.id) + "&user_id=eq." + encodeURIComponent(user.id), {
-    method: "PATCH",
-    body: {
-      razorpay_payment_id: paymentId,
-      payment_status: "paid",
-      order_status: "confirmed"
-    }
-  });
-
-  return { success: true, orderId: order.id, message: "Payment verified and your order is confirmed." };
+  return {
+    success: true,
+    paymentMethod,
+    paymentStatus: paymentMethod === "cod" ? "cod_due" : "unpaid",
+    orderId: order.order_id,
+    total: order.total,
+    currency: "INR",
+    message: paymentMethod === "cod"
+      ? "Your order has been received. Pay in cash when it arrives."
+      : "Your order has been received. No online payment was processed. The restaurant will confirm how payment should be arranged."
+  };
 }
 
 export default {
@@ -271,11 +168,11 @@ export default {
       }
 
       const body = await request.json().catch(() => null);
-      if (!body || typeof body !== "object") return json({ error: "The request was not valid JSON." }, 400, cors);
-
+      if (!body || typeof body !== "object") {
+        return json({ error: "The request was not valid JSON." }, 400, cors);
+      }
       if (body.action === "verify_payment") {
-        const result = await verifyPayment(user, body);
-        return json(result, 200, cors);
+        return json({ error: "Online payment transactions are not enabled on this website." }, 410, cors);
       }
 
       const result = await createCustomerOrder(user, body);
@@ -283,7 +180,11 @@ export default {
     } catch (error) {
       const status = Number(error?.status) || 500;
       if (status >= 500) console.error("Orders API error:", error?.message || error);
-      return json({ error: status === 500 ? "The order service is temporarily unavailable. Please try again." : String(error.message || "The request could not be completed.") }, status, cors || new Headers());
+      return json({
+        error: status === 500
+          ? "The order service is temporarily unavailable. Please try again."
+          : String(error.message || "The request could not be completed.")
+      }, status, cors || new Headers());
     }
   }
 };

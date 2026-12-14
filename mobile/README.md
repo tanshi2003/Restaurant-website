@@ -72,7 +72,7 @@ npm run sync-menu
 - No delivery address or delivery fee is collected at checkout.
 - For home delivery, customers are asked to call the restaurant.
 - Customer order history through the secured `restaurant-orders` Edge Function.
-- Olive AI chat through the existing Vercel Gemini endpoint.
+- Olive AI chat through the Supabase `olive-chat` Edge Function; menu pairings use the shared `menu-recommendations` Edge Function.
 
 ## Order behaviour
 
@@ -86,7 +86,7 @@ The website and app use the same dine-in order endpoint. Online payment is not i
 
 The mobile `.env.example` contains the public Supabase URL, Supabase Publishable key and API endpoints. These public client values are protected by authentication and Row Level Security.
 
-Never put a Supabase Secret/service-role key or Gemini API key in the mobile app. Gemini credentials stay on Vercel.
+Never put a Supabase Secret/service-role key or Gemini API key in the mobile app. Gemini credentials must be stored as Supabase Edge Function secrets (`GEMINI_API_KEY` and optional `GEMINI_MODEL`). Never put them in the mobile app.
 
 ## Distribution
 

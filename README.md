@@ -38,6 +38,14 @@ The site hides dishes that are unavailable, have no suitable image, belong to a 
 
 Olive only has tools for actions the website currently supports: add items, update quantities, remove items, show the bag and open checkout. It must not claim that a booking or staff handoff has been submitted.
 
+## Mobile app (Android + iOS)
+
+The Expo / React Native mobile app is maintained separately in [mobile/](mobile/).
+
+It uses the Saffron & Stone design system and the existing Supabase project, order-history Edge Function and Olive AI endpoint. The mobile app currently includes Home, Menu, Bag, Orders, Account, dish details and Olive chat screens. Real order placement and payments remain disabled.
+
+See [mobile/README.md](mobile/README.md) for setup instructions and the Android Expo Go QR-code testing flow.
+
 ## Architecture
 
 - **GitHub Pages:** serves the static frontend.

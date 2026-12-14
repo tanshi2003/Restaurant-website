@@ -28,7 +28,7 @@ function tags(d: any) {
 function kind(d: any) {
   const t = tags(d);
   if (/ice cream|gulab|jamun|brownie|cake|pastry|dessert|kulfi|waffle|sweet/.test(t)) return "dessert";
-  if (/coffee|tea|juice|shake|lassi|mojito|lemonade|beverage|drink/.test(t)) return "beverage";
+  if (/drinks?|beverages?|coffee|tea|juice|shake|lassi|mojito|lemonade|smoothie|soda|water/.test(t)) return "beverage";
   if (/raita|papad|naan|roti|paratha|bread|fries|dip|chutney|salad|garlic bread|bruschetta|side/.test(t)) return "side";
   if (/starter|tikka|kebab|tandoori|chilli|chili|manchurian|nachos|snack/.test(t)) return "starter";
   if (/pasta|noodle|biryani|rice|curry|paneer|dal|thali|burger|pizza|wrap|main course/.test(t)) return "main";
@@ -52,7 +52,7 @@ function fallback(menu: any[], cart: any[], taste: string | null) {
   const cartKinds = cart.map(kind);
   const cartText = norm(cart.map(tags).join(" "));
   const tasteRules: Record<string, RegExp> = {
-    "Spicy & Filling": /spicy|chilli|chili|schezwan|peri peri|tandoori|tikka|kebab|noodle|biryani|curry|paneer|dal|thali|rice/,
+    "Spicy & Filling": /spicy|chilli|chili|schezwan|peri peri|tandoori|tikka|kebab|noodle|biryani|curry|paneer|dal|thali|rice|manchurian|momo/,
     "Light & Refreshing": /juice|lemon|lime|salad|soup|lassi|buttermilk|mojito|watermelon|mint/,
     "Sweet Cravings": /cake|brownie|ice cream|pastry|dessert|gulab|kulfi|waffle|sweet/,
     "Comfort Food": /rice|biryani|pasta|noodle|soup|thali|curry|dal|paneer|pizza/,
@@ -61,7 +61,7 @@ function fallback(menu: any[], cart: any[], taste: string | null) {
   let pool = menu.filter(d => !ids.has(Number(d.id)) && d.available !== false && d.imageStatus !== "deleted" && (!vegetarianOnly || d.diet === "veg") && d.diet !== "unknown");
   if (taste && tasteRules[taste]) {
     const rule = tasteRules[taste];
-    pool = pool.filter(d => rule.test(tags(d)));
+    pool = pool.filter(d => (taste !== "Spicy & Filling" || kind(d) !== "beverage") && rule.test(tags(d)));
   } else {
     const hasMain = cartKinds.includes("main");
     const hasSide = cartKinds.includes("side");

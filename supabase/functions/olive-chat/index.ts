@@ -37,7 +37,7 @@ function filtersFor(text,catalog=[]){
  else{
   const aliases=[
    ["breakfast","Breakfast & Brunch"],["brunch","Breakfast & Brunch"],
-   ["dessert","Desserts & Bakery"],["bakery","Desserts & Bakery"],
+   ["dessert","Desserts & Bakery"],["desserts","Desserts & Bakery"],["sweet","Desserts & Bakery"],["sweets","Desserts & Bakery"],["bakery","Desserts & Bakery"],
    ["drink","Drinks"],["beverage","Drinks"],["juice","Drinks"],
    ["soup","Soups"],["starter","Snacks & Starters"],["snack","Snacks & Starters"],
    ["platter","Combos & Platters"],["combo","Combos & Platters"],
@@ -58,8 +58,9 @@ function retrieve(message,catalog,history){
  const showMore=/^(show more|show me more|more options|more dishes|see more|another few|more please|more of these)$/.test(current);
  const affirmative=/^(yes|yeah|yep|yup|sure|okay|ok|please|go ahead|do it|sounds good|absolutely)$/.test(current);
  const previousUser=userTurns.length>1?userTurns[userTurns.length-2]?.parts?.[0]?.text:"";
- const searchText=showMore&&previousUser?previousUser:message;
  const previousAssistantText=assistantTurns.slice(-3).map(x=>x.parts?.[0]?.text||"").join(" ");
+ const browseOffer=affirmative&&/show you|show .*options|suggestions|recommendations|like me to (find|show|suggest)/.test(normalise(previousAssistantText));
+ const searchText=(showMore||browseOffer)&&previousUser?previousUser:message;
  const groups=[];
  for(const mention of splitMentions(searchText)){
   const matches=rankCandidates(mention,catalog);
@@ -115,8 +116,8 @@ function retrieve(message,catalog,history){
  return{
   items,
   groups:groups.map(group=>({mention:group.mention,matches:group.matches.map(d=>({id:d.id,name:d.name,price:d.price,diet:d.diet,score:d.matchScore}))})),
-  hasRelevantContext:groups.length>0||hasFilters||showMore||affirmative,
-  isRecommendation:hasFilters||showMore,
+  hasRelevantContext:groups.length>0||hasFilters||showMore||browseOffer||affirmative,
+  isRecommendation:hasFilters||showMore||browseOffer,
   isFollowup:followup,
   isShowMore:showMore
  };
@@ -203,7 +204,7 @@ function promptFor(retrieval,cart){
  "This is a dine-in menu and ordering flow. Customers place dine-in orders and pay at the reception counter. For home delivery, tell them to call the restaurant. Do not offer delivery checkout, ask for delivery addresses, or claim delivery has been arranged. Table reservations and live staff messaging are not connected. Do not collect booking details, claim that a reservation or staff message was submitted, or say a person has been notified. Direct customers to the website’s Find Us section to contact the restaurant.",
  "Never guess about allergens, cross-contamination, halal/Jain status or food safety. Explain that the website cannot verify these details and direct the customer to contact the restaurant through Find Us.",
  "Keep responses concise, warm and helpful. Mention prices only from MENU MATCHES and format them as ₹.",
- "If the customer says show more, continue the previous menu filters and offer different matching dishes. If they say yes after a clear offer, treat it as consent to the offer; if they say no, do not add anything.",
+ "If the customer says show more, continue the previous menu filters and offer different matching dishes. If you offered to SHOW menu options or suggestions and the customer replies yes/okay, show the matching menu cards; do not add anything. Only treat yes/okay as permission to add when you explicitly asked whether to ADD the dishes to the bag. If they say no, do not add anything.",
  "",
  "MENU MATCHES:",JSON.stringify(retrieval.items),
  "MATCH GROUPS:",JSON.stringify(retrieval.groups),

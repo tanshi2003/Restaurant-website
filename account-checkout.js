@@ -358,9 +358,11 @@
         const summary = orderItems.map(item => Number(item.quantity) + " × " + item.item_name).join(", ");
         const date = order.created_at ? new Date(order.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "";
         const status = String(order.order_status || "received").replace(/_/g, " ");
-        const payment = order.payment_method === "cod"
-          ? "Cash on delivery"
-          : "Online payment not collected";
+        const payment = order.payment_method === "counter"
+          ? "Pay at reception counter"
+          : order.payment_method === "cod"
+            ? "Cash on delivery (previous order)"
+            : "Online payment not collected";
         return '<article class="account-order"><div class="account-order-top"><div><strong>Order #' +
           escapeText(String(order.id).slice(-8).toUpperCase()) + '</strong><small>' + escapeText(date) +
           '</small></div><span class="order-status">' + escapeText(status) + '</span></div><div class="account-order-items">' +
@@ -397,23 +399,8 @@
       return dish ? { dish, quantity: Number(quantity) || 0 } : null;
     }).filter(row => row && row.quantity > 0);
     const subtotal = rows.reduce((sum, row) => sum + row.dish.price * row.quantity, 0);
-    const delivery = rows.length ? (subtotal >= 799 ? 0 : 35) : 0;
     document.getElementById("checkoutSubtotal").textContent = rupee(subtotal);
-    document.getElementById("checkoutDelivery").textContent = delivery ? rupee(delivery) : rows.length ? "FREE" : "₹0";
-    document.getElementById("checkoutTotal").textContent = rupee(subtotal + delivery);
-  }
-
-  function selectPaymentMethod(method) {
-    const selectedMethod = method === "cod" ? "cod" : "online_ui";
-    document.getElementById("paymentMethod").value = selectedMethod;
-    document.querySelectorAll("[data-payment-method]").forEach(option => {
-      const selected = option.dataset.paymentMethod === selectedMethod;
-      option.classList.toggle("active", selected);
-      option.setAttribute("aria-pressed", String(selected));
-    });
-    document.getElementById("paymentNote").textContent = selectedMethod === "cod"
-      ? "Cash on delivery selected. Pay the delivery partner when your order arrives."
-      : "Payment options are shown for the checkout experience. Online transactions are not enabled, and no money is collected on this website. The restaurant will contact you to arrange payment.";
+    document.getElementById("checkoutTotal").textContent = rupee(subtotal);
   }
 
   function openCheckout() {
@@ -426,8 +413,7 @@
     const meta = accountUser.user_metadata || {};
     document.getElementById("checkoutName").value = meta.full_name || "";
     document.getElementById("checkoutPhone").value = meta.phone || "";
-    document.getElementById("checkoutAddress").value = meta.address || "";
-    selectPaymentMethod(document.getElementById("paymentMethod").value);
+    document.getElementById("checkoutTableNumber").value = new URLSearchParams(window.location.search).get("table") || "";
     updateCheckoutSummary();
     message(checkoutMessage, "");
     checkoutModal.classList.add("open");
@@ -444,7 +430,6 @@
     saveStoredCart();
     updateCart();
     checkoutForm.reset();
-    selectPaymentMethod("online_ui");
     closeCheckout();
     back.classList.remove("open");
     toast(messageText);
@@ -750,10 +735,6 @@
     if (event.target === checkoutModal) closeCheckout();
   });
 
-  document.querySelectorAll("[data-payment-method]").forEach(button => {
-    button.addEventListener("click", () => selectPaymentMethod(button.dataset.paymentMethod));
-  });
-
   checkoutForm.onsubmit = async event => {
     event.preventDefault();
     if (!accountUser) {
@@ -775,49 +756,45 @@
     const form = new FormData(checkoutForm);
     const customer = {
       name: String(form.get("name") || "").trim(),
-      phone: String(form.get("phone") || "").trim(),
-      address: String(form.get("address") || "").trim()
+      phone: String(form.get("phone") || "").trim()
     };
-    const phoneDigits = customer.phone.replace(/\\D/g, "");
-    if (phoneDigits.length < 10 || phoneDigits.length > 15) {
-      message(checkoutMessage, "Enter a valid phone number with 10 to 15 digits.", true);
+    const tableNumber = String(form.get("tableNumber") || "").trim();
+    const phoneDigits = customer.phone.replace(/\D/g, "");
+    if (customer.name.length < 2 || phoneDigits.length < 10 || phoneDigits.length > 15) {
+      message(checkoutMessage, "Enter your name and a valid phone number with 10 to 15 digits.", true);
       document.getElementById("checkoutPhone").focus();
       return;
     }
     const items = Object.entries(cart).map(([id, quantity]) => ({
       id: Number(id), quantity: Number(quantity)
     })).filter(item => Number.isSafeInteger(item.id) && item.quantity > 0);
-    const paymentMethod = String(form.get("payment") || "online_ui");
 
     placeOrderButton.disabled = true;
-    placeOrderButton.textContent = "Preparing your order…";
+    placeOrderButton.textContent = "Placing your order…";
     message(checkoutMessage, "Checking item availability and confirming the latest menu prices…", false);
 
     try {
       const currentMeta = accountUser.user_metadata || {};
       const { data: profile, error: profileError } = await accountClient.auth.updateUser({
-        data: {
-          ...currentMeta,
-          full_name: customer.name,
-          phone: customer.phone,
-          address: customer.address,
-          addresses: mergeDeliveryAddress(currentMeta, customer.address)
-        }
+        data: { ...currentMeta, full_name: customer.name, phone: customer.phone }
       });
       if (profileError) throw profileError;
       accountUser = profile.user || accountUser;
       updateAccountButton();
 
-      const result = await accountApiFetch({ customer, items, paymentMethod });
+      const result = await accountApiFetch({
+        customer,
+        items,
+        orderType: "dine_in",
+        tableNumber,
+        paymentMethod: "counter"
+      });
       if (!result.success || !result.orderId) {
         throw new Error("The restaurant could not save your order. Please try again.");
       }
 
-      if (paymentMethod === "cod") {
-        finishOrder("Your order has been received. Pay in cash on delivery.");
-      } else {
-        finishOrder("Your order has been received. No online payment was collected.");
-      }
+      const reference = String(result.orderId).slice(-8).toUpperCase();
+      finishOrder("Order #" + reference + " placed. Show this reference at reception and pay at the counter.");
     } catch (error) {
       message(checkoutMessage, error.message || "Your order could not be placed. Please try again.", true);
     } finally {

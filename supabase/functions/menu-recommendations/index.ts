@@ -10,7 +10,8 @@ const MODEL = Deno.env.get("GEMINI_MODEL") || "gemini-2.0-flash";
 
 function cors(origin: string | null): Record<string, string> | null {
   if (!origin) return {};
-  if (!ALLOWED_ORIGINS.has(origin)) return null;
+  const local = /^http:\/\/localhost(?::\d+)?$/i.test(origin);
+  if (!ALLOWED_ORIGINS.has(origin) && !local) return null;
   return {
     "Access-Control-Allow-Origin": origin,
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",

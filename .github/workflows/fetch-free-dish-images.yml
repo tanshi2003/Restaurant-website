@@ -1,5 +1,11 @@
 name: Source free dish photos
 on:
+  # One-time backfill trigger: editing this workflow starts a full retry.
+  # The paths filter prevents the generated menu/assets commit from looping.
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/fetch-free-dish-images.yml"
   workflow_dispatch:
     inputs:
       limit:
@@ -31,11 +37,19 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - name: Install image optimiser
         run: npm install --no-save --no-package-lock sharp
       - name: Search and download openly licensed dish photos
         run: |
-          node scripts/fetch-free-dish-images.cjs --limit "${{ inputs.limit || '25' }}" ${{ inputs.retry_no_match && '--retry-no-match' || '' }}
+          if [ "${{ github.event_name }}" = "push" ]; then
+            node scripts/fetch-free-dish-images.cjs --limit 0 --retry-no-match
+          else
+            node scripts/fetch-free-dish-images.cjs --limit "${{ inputs.limit || '25' }}" ${{ inputs.retry_no_match && '--retry-no-match' || '' }}
+          fi
       - name: Commit matched photos, menu data and credits
         if: always()
         env:

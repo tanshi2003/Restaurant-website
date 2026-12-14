@@ -36,7 +36,7 @@ export default function MenuScreen() {
         <Pressable onPress={() => setDiet("all")} style={[styles.filter, diet === "all" && styles.filterActive]}><Text style={[styles.filterText, diet === "all" && styles.filterTextActive]}>All dishes</Text></Pressable>
         <Pressable onPress={() => setDiet("veg")} style={[styles.filter, diet === "veg" && styles.filterActive]}><Text style={[styles.filterText, diet === "veg" && styles.filterTextActive]}>Vegetarian</Text></Pressable>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categories}>
+      <ScrollView horizontal style={styles.categoryScroll} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categories}>
         {categories.map((item) => (
           <Pressable key={item} onPress={() => setCategory(item)} style={[styles.category, item === category && styles.categoryActive]}>
             <Text style={[styles.categoryText, item === category && styles.categoryTextActive]}>{item}</Text>
@@ -79,11 +79,12 @@ const styles = StyleSheet.create({
   filterActive: { backgroundColor: theme.colors.green, borderColor: theme.colors.green },
   filterText: { color: theme.colors.muted, fontSize: 10, fontWeight: "700" },
   filterTextActive: { color: theme.colors.white },
-  categories: { paddingHorizontal: 20, gap: 8, paddingBottom: 13 },
-  category: { paddingHorizontal: 13, paddingVertical: 9, borderRadius: 999, borderWidth: 1, borderColor: theme.colors.line, backgroundColor: theme.colors.white },
+  categoryScroll: { flexGrow: 0, minHeight: 44, maxHeight: 48 },
+  categories: { paddingHorizontal: 20, gap: 8, paddingTop: 2, paddingBottom: 10, alignItems: "center" },
+  category: { minHeight: 38, justifyContent: "center", alignItems: "center", flexShrink: 0, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: theme.colors.line, backgroundColor: theme.colors.white },
   categoryActive: { backgroundColor: theme.colors.greenSoft, borderColor: theme.colors.green },
-  categoryText: { color: theme.colors.muted, fontSize: 10, fontWeight: "700" },
-  categoryTextActive: { color: theme.colors.green },
+  categoryText: { color: "#54594E", fontSize: 12, fontWeight: "700", includeFontPadding: false, flexShrink: 0 },
+  categoryTextActive: { color: theme.colors.green, fontWeight: "800" },
   list: { paddingHorizontal: 20, paddingBottom: 30 },
   columns: { justifyContent: "space-between", gap: 10 },
   cell: { width: "48.5%" },

@@ -220,6 +220,19 @@
     document.getElementById("checkoutTotal").textContent = rupee(subtotal + delivery);
   }
 
+  function selectPaymentMethod(method) {
+    const selectedMethod = method === "cod" ? "cod" : "online_ui";
+    document.getElementById("paymentMethod").value = selectedMethod;
+    document.querySelectorAll("[data-payment-method]").forEach(option => {
+      const selected = option.dataset.paymentMethod === selectedMethod;
+      option.classList.toggle("active", selected);
+      option.setAttribute("aria-pressed", String(selected));
+    });
+    document.getElementById("paymentNote").textContent = selectedMethod === "cod"
+      ? "Cash on delivery selected. Pay the delivery partner when your order arrives."
+      : "Payment options are shown for the checkout experience. Online transactions are not enabled, and no money is collected on this website. The restaurant will contact you to arrange payment.";
+  }
+
   function openCheckout() {
     if (!accountUser) {
       pendingCheckout = true;
@@ -231,6 +244,7 @@
     document.getElementById("checkoutName").value = meta.full_name || "";
     document.getElementById("checkoutPhone").value = meta.phone || "";
     document.getElementById("checkoutAddress").value = meta.address || "";
+    selectPaymentMethod(document.getElementById("paymentMethod").value);
     updateCheckoutSummary();
     message(checkoutMessage, "");
     checkoutModal.classList.add("open");
@@ -247,6 +261,7 @@
     saveStoredCart();
     updateCart();
     checkoutForm.reset();
+    selectPaymentMethod("online_ui");
     closeCheckout();
     back.classList.remove("open");
     toast(messageText);
@@ -405,18 +420,7 @@
   });
 
   document.querySelectorAll("[data-payment-method]").forEach(button => {
-    button.addEventListener("click", () => {
-      const method = button.dataset.paymentMethod === "cod" ? "cod" : "online_ui";
-      document.getElementById("paymentMethod").value = method;
-      document.querySelectorAll("[data-payment-method]").forEach(option => {
-        const selected = option === button;
-        option.classList.toggle("active", selected);
-        option.setAttribute("aria-pressed", String(selected));
-      });
-      document.getElementById("paymentNote").textContent = method === "cod"
-        ? "Cash on delivery selected. Pay the delivery partner when your order arrives."
-        : "Payment options are shown for the checkout experience. Online transactions are not enabled, and no money is collected on this website. The restaurant will contact you to arrange payment.";
-    });
+    button.addEventListener("click", () => selectPaymentMethod(button.dataset.paymentMethod));
   });
 
   checkoutForm.onsubmit = async event => {

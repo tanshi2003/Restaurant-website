@@ -1,7 +1,7 @@
 export const ENDPOINTS = {
   oliveChat:
     process.env.EXPO_PUBLIC_OLIVE_CHAT_URL ||
-    "https://restaurant-website-psi-umber.vercel.app/api/chat",
+    "https://btlhqtqmonwtnjjyfcce.supabase.co/functions/v1/olive-chat",
   orderHistory:
     process.env.EXPO_PUBLIC_ORDER_FUNCTION_URL ||
     "https://btlhqtqmonwtnjjyfcce.supabase.co/functions/v1/restaurant-orders"

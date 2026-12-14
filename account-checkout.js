@@ -34,6 +34,110 @@
     })[char]);
   }
 
+
+  const THEME_STORAGE_KEY = "saffronStoneTheme";
+  let activeProfileTab = "details";
+
+  function storedTheme() {
+    try {
+      const value = localStorage.getItem(THEME_STORAGE_KEY);
+      return ["light", "dark", "system"].includes(value) ? value : "system";
+    } catch { return "system"; }
+  }
+
+  function applyTheme(theme) {
+    const preference = ["light", "dark", "system"].includes(theme) ? theme : "system";
+    let effective = preference;
+    if (preference === "system") {
+      effective = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+    document.documentElement.dataset.theme = effective;
+    try { localStorage.setItem(THEME_STORAGE_KEY, preference); } catch {}
+  }
+
+  applyTheme(storedTheme());
+  if (window.matchMedia) {
+    const themeQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    const syncSystemTheme = () => { if (storedTheme() === "system") applyTheme("system"); };
+    if (themeQuery.addEventListener) themeQuery.addEventListener("change", syncSystemTheme);
+    else if (themeQuery.addListener) themeQuery.addListener(syncSystemTheme);
+  }
+
+  function normalizeAddresses(addresses) {
+    const clean = (Array.isArray(addresses) ? addresses : []).map((item, index) => ({
+      id: String(item && item.id || "address-" + (index + 1)),
+      label: String(item && item.label || "Saved address").trim().slice(0, 30) || "Saved address",
+      address: String(item && item.address || "").trim(),
+      isDefault: Boolean(item && item.isDefault)
+    })).filter(item => item.address);
+    if (clean.length && !clean.some(item => item.isDefault)) clean[0].isDefault = true;
+    const defaultIndex = clean.findIndex(item => item.isDefault);
+    return clean.map((item, index) => ({ ...item, isDefault: index === defaultIndex }));
+  }
+
+  function readSavedAddresses(meta) {
+    if (Array.isArray(meta && meta.addresses)) return normalizeAddresses(meta.addresses);
+    const legacyAddress = String(meta && meta.address || "").trim();
+    return legacyAddress ? [{ id: "legacy-address", label: "Home", address: legacyAddress, isDefault: true }] : [];
+  }
+
+  function setProfileTab(tab) {
+    const valid = ["details", "addresses", "preferences", "orders", "security"];
+    activeProfileTab = valid.includes(tab) ? tab : "details";
+    document.querySelectorAll("[data-profile-tab]").forEach(button => {
+      const active = button.dataset.profileTab === activeProfileTab;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-selected", String(active));
+    });
+    document.querySelectorAll("[data-profile-panel]").forEach(panel => {
+      panel.hidden = panel.dataset.profilePanel !== activeProfileTab;
+    });
+  }
+
+  function renderSavedAddresses(meta) {
+    const host = document.getElementById("savedAddresses");
+    if (!host) return;
+    const addresses = readSavedAddresses(meta || {});
+    if (!addresses.length) {
+      host.innerHTML = '<div class="account-empty">No saved addresses yet. Add your home or work address below.</div>';
+      return;
+    }
+    host.innerHTML = addresses.map(item =>
+      '<article class="saved-address"><div class="saved-address-top"><strong>' + escapeText(item.label) + '</strong>' +
+      (item.isDefault ? '<span class="saved-address-default">Default address</span>' : '') + '</div><p>' + escapeText(item.address) +
+      '</p><div class="saved-address-actions">' +
+      (item.isDefault ? '' : '<button type="button" data-address-default="' + escapeText(item.id) + '">Make default</button>') +
+      '<button type="button" data-address-remove="' + escapeText(item.id) + '">Remove</button></div></article>'
+    ).join("");
+  }
+
+  async function persistAddresses(addresses, confirmation) {
+    const clean = normalizeAddresses(addresses);
+    const primary = clean.find(item => item.isDefault);
+    const meta = accountUser.user_metadata || {};
+    const { data, error } = await accountClient.auth.updateUser({
+      data: { ...meta, addresses: clean, address: primary ? primary.address : "" }
+    });
+    if (error) throw error;
+    accountUser = data.user || accountUser;
+    accountRender();
+    setProfileTab("addresses");
+    message(authMessage, confirmation, false);
+  }
+
+  function mergeDeliveryAddress(meta, address) {
+    const cleanAddress = String(address || "").trim();
+    const entries = readSavedAddresses(meta || {});
+    const existingIndex = entries.findIndex(item => item.address.toLowerCase() === cleanAddress.toLowerCase());
+    if (existingIndex >= 0) {
+      return normalizeAddresses(entries.map((item, index) => ({ ...item, isDefault: index === existingIndex })));
+    }
+    return normalizeAddresses([
+      ...entries.map(item => ({ ...item, isDefault: false })),
+      { id: "address-" + Date.now().toString(36), label: "Delivery", address: cleanAddress, isDefault: true }
+    ]);
+  }
+
   function configured() {
     return Boolean(window.supabase && typeof window.supabase.createClient === "function" &&
       config.supabaseUrl && config.supabaseAnonKey);
@@ -104,11 +208,23 @@
     profileView.hidden = !signedIn || accountRecoveryMode;
     if (signedIn) {
       const meta = accountUser.user_metadata || {};
+      const preferences = meta.preferences || {};
+      const displayName = String(meta.full_name || accountUser.email || "Your profile").trim();
       document.getElementById("accountTitle").textContent = "Your account";
-      document.getElementById("accountSubtitle").textContent = accountUser.email || "Manage your details and recent orders.";
+      document.getElementById("accountSubtitle").textContent = "Manage your profile, addresses and preferences.";
+      document.getElementById("profileAvatar").textContent = (displayName.charAt(0) || "S").toUpperCase();
+      document.getElementById("profileDisplayName").textContent = displayName;
+      document.getElementById("profileEmailLabel").textContent = accountUser.email || "";
       document.getElementById("profileName").value = meta.full_name || "";
       document.getElementById("profilePhone").value = meta.phone || "";
-      document.getElementById("profileAddress").value = meta.address || "";
+      document.getElementById("profileEmail").value = accountUser.email || "";
+      document.getElementById("securityEmail").textContent = accountUser.email || "";
+      renderSavedAddresses(meta);
+      document.getElementById("themePreference").value = preferences.theme || storedTheme();
+      document.getElementById("orderUpdates").checked = preferences.orderUpdates !== false;
+      document.getElementById("specialOffers").checked = Boolean(preferences.specialOffers);
+      applyTheme(preferences.theme || storedTheme());
+      setProfileTab(activeProfileTab);
       accountLoadOrders();
     } else {
       setAuthMode(accountMode);
@@ -344,26 +460,126 @@
     }
   });
 
+  document.querySelectorAll("[data-profile-tab]").forEach(button => {
+    button.addEventListener("click", () => setProfileTab(button.dataset.profileTab));
+  });
+
   document.getElementById("profileForm").addEventListener("submit", async event => {
     event.preventDefault();
-    if (!accountClient) return;
+    if (!accountClient || !accountUser) return;
     const button = event.submitter;
     if (button) button.disabled = true;
     try {
+      const meta = accountUser.user_metadata || {};
       const { data, error } = await accountClient.auth.updateUser({
         data: {
+          ...meta,
           full_name: document.getElementById("profileName").value.trim(),
-          phone: document.getElementById("profilePhone").value.trim(),
-          address: document.getElementById("profileAddress").value.trim()
+          phone: document.getElementById("profilePhone").value.trim()
         }
       });
       if (error) throw error;
-      await accountSetUser(data.user);
-      message(authMessage, "Your account details have been saved.", false);
+      accountUser = data.user || accountUser;
+      accountRender();
+      setProfileTab("details");
+      message(authMessage, "Your profile has been saved.", false);
     } catch (error) {
-      message(authMessage, error.message || "Your details could not be saved.", true);
+      message(authMessage, error.message || "Your profile could not be saved.", true);
     } finally {
       if (button) button.disabled = false;
+    }
+  });
+
+  document.getElementById("addressForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!accountClient || !accountUser) return;
+    const label = document.getElementById("newAddressLabel").value.trim();
+    const address = document.getElementById("newAddressText").value.trim();
+    if (address.length < 10) {
+      message(authMessage, "Please enter a complete delivery address.", true);
+      return;
+    }
+    const current = readSavedAddresses(accountUser.user_metadata || {});
+    const makeDefault = document.getElementById("newAddressDefault").checked || current.length === 0;
+    const next = [
+      ...current.map(item => ({ ...item, isDefault: makeDefault ? false : item.isDefault })),
+      { id: "address-" + Date.now().toString(36), label: label || "Saved address", address, isDefault: makeDefault }
+    ];
+    const button = event.submitter;
+    if (button) button.disabled = true;
+    try {
+      await persistAddresses(next, "Your address has been saved.");
+      document.getElementById("addressForm").reset();
+    } catch (error) {
+      message(authMessage, error.message || "Your address could not be saved.", true);
+    } finally {
+      if (button) button.disabled = false;
+    }
+  });
+
+  document.getElementById("savedAddresses").addEventListener("click", async event => {
+    const makeDefaultButton = event.target.closest("[data-address-default]");
+    const removeButton = event.target.closest("[data-address-remove]");
+    if (!makeDefaultButton && !removeButton) return;
+    const current = readSavedAddresses(accountUser?.user_metadata || {});
+    let next = current;
+    if (makeDefaultButton) {
+      const id = makeDefaultButton.dataset.addressDefault;
+      next = current.map(item => ({ ...item, isDefault: item.id === id }));
+    } else {
+      const id = removeButton.dataset.addressRemove;
+      next = current.filter(item => item.id !== id);
+      if (next.length && !next.some(item => item.isDefault)) next[0].isDefault = true;
+    }
+    try {
+      await persistAddresses(next, makeDefaultButton ? "Your default address has been updated." : "The address has been removed.");
+    } catch (error) {
+      message(authMessage, error.message || "Your address book could not be updated.", true);
+    }
+  });
+
+  document.getElementById("themePreference").addEventListener("change", event => applyTheme(event.target.value));
+
+  document.getElementById("preferencesForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!accountClient || !accountUser) return;
+    const button = event.submitter;
+    if (button) button.disabled = true;
+    const preferences = {
+      ...(accountUser.user_metadata?.preferences || {}),
+      theme: document.getElementById("themePreference").value,
+      orderUpdates: document.getElementById("orderUpdates").checked,
+      specialOffers: document.getElementById("specialOffers").checked
+    };
+    applyTheme(preferences.theme);
+    try {
+      const meta = accountUser.user_metadata || {};
+      const { data, error } = await accountClient.auth.updateUser({ data: { ...meta, preferences } });
+      if (error) throw error;
+      accountUser = data.user || accountUser;
+      message(authMessage, "Your preferences have been saved.", false);
+      setProfileTab("preferences");
+    } catch (error) {
+      message(authMessage, error.message || "Your preferences could not be saved.", true);
+    } finally {
+      if (button) button.disabled = false;
+    }
+  });
+
+  document.getElementById("passwordResetBtn").addEventListener("click", async event => {
+    if (!accountClient || !accountUser?.email) return;
+    const button = event.currentTarget;
+    button.disabled = true;
+    try {
+      const { error } = await accountClient.auth.resetPasswordForEmail(accountUser.email, {
+        redirectTo: window.location.origin + window.location.pathname
+      });
+      if (error) throw error;
+      message(authMessage, "A password reset link has been sent to your account email.", false);
+    } catch (error) {
+      message(authMessage, error.message || "The password reset link could not be sent.", true);
+    } finally {
+      button.disabled = false;
     }
   });
 
@@ -457,8 +673,15 @@
     message(checkoutMessage, "Checking item availability and confirming the latest menu prices…", false);
 
     try {
+      const currentMeta = accountUser.user_metadata || {};
       const { data: profile, error: profileError } = await accountClient.auth.updateUser({
-        data: { full_name: customer.name, phone: customer.phone, address: customer.address }
+        data: {
+          ...currentMeta,
+          full_name: customer.name,
+          phone: customer.phone,
+          address: customer.address,
+          addresses: mergeDeliveryAddress(currentMeta, customer.address)
+        }
       });
       if (profileError) throw profileError;
       accountUser = profile.user || accountUser;

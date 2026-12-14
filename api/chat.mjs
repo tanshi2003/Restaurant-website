@@ -1,7 +1,6 @@
 const ALLOWED_ORIGINS=new Set(["https://tanshi2003.github.io"]);
 const MAX_CATALOG=1200,MAX_HISTORY=12,MAX_MESSAGE=1400,MODEL_DEFAULT="gemini-3.5-flash-lite";
 const rateBuckets=new Map();
-const HIDDEN_CATEGORIES=new Set(["Sushi & Asian","Seafood","Extras & Add-ons","Kids","Café & Fast Food","Café Favourites"]);
 function json(payload,status=200,headers={}){return new Response(JSON.stringify(payload),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store",...headers}})}
 function corsHeaders(origin){if(!origin)return{};const local=/^http:\/\/localhost(?::\d+)?$/i.test(origin),vercel=/^https:\/\/[a-z0-9.-]+\.vercel\.app$/i.test(origin);if(!ALLOWED_ORIGINS.has(origin)&&!local&&!vercel)return null;return{"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type, Accept","Access-Control-Max-Age":"86400","Vary":"Origin"}}
 function modelName(){const v=String(process.env.GEMINI_MODEL||MODEL_DEFAULT).trim();return/^[a-zA-Z0-9._-]{3,100}$/.test(v)?v:MODEL_DEFAULT}
@@ -24,22 +23,93 @@ function rankCandidates(query,catalog){
  }
  return out.sort((a,b)=>b.matchScore-a.matchScore||String(a.name).localeCompare(String(b.name))).slice(0,10);
 }
-function filtersFor(text){const t=normalise(text),f={diet:null,maxPrice:null,category:null,spicy:false};if(/\b(vegan|vegetarian|veg)\b/.test(t))f.diet="veg";else if(/\b(non veg|nonveg|chicken|mutton|fish|seafood)\b/.test(t))f.diet="nonveg";const m=String(text||"").match(/(?:under|below|less than|within|budget(?: of)?|upto|up to)\s*(?:₹|rs\.?\s*)?(\d{2,5})/i);if(m)f.maxPrice=Number(m[1]);const cats=["indian","chinese","asian","italian","sushi","japanese","korean","thai","mexican","cafe","dessert","coffee","seafood"];f.category=cats.find(x=>t.includes(x))||null;f.spicy=/\b(spicy|hot|fiery|chilli|chili|schezwan|peri peri)\b/.test(t);return f}
+function filtersFor(text,catalog=[]){
+ const t=normalise(text),f={diet:null,maxPrice:null,category:null,spicy:false};
+ if(/\b(vegan|vegetarian|veg)\b/.test(t))f.diet="veg";
+ else if(/\b(non veg|nonveg|non vegetarian|nonvegetarian)\b/.test(t))f.diet="nonveg";
+ const m=String(text||"").match(/(?:under|below|less than|within|budget(?: of)?|upto|up to)\s*(?:₹|rs\.?\s*)?(\d{2,5})/i);
+ if(m)f.maxPrice=Number(m[1]);
+ const words=t.split(" ");
+ const categories=[...new Set(catalog.map(d=>String(d.cat||"").trim()).filter(Boolean))];
+ const exact=categories.find(cat=>normalise(cat)&&t.includes(normalise(cat)));
+ if(exact)f.category=exact;
+ else{
+  const aliases=[
+   ["breakfast","Breakfast & Brunch"],["brunch","Breakfast & Brunch"],
+   ["dessert","Desserts & Bakery"],["bakery","Desserts & Bakery"],
+   ["drink","Drinks"],["beverage","Drinks"],["juice","Drinks"],
+   ["soup","Soups"],["starter","Snacks & Starters"],["snack","Snacks & Starters"],
+   ["platter","Combos & Platters"],["combo","Combos & Platters"],
+   ["bowl","Healthy & Bowls"],["healthy","Healthy & Bowls"],
+   ["chinese","Chinese & Asian"],["asian","Chinese & Asian"],
+   ["italian","Italian"],["mexican","Mexican"],["indian","Indian"]
+  ];
+  const hit=aliases.find(([word])=>words.includes(word));
+  if(hit&&categories.includes(hit[1]))f.category=hit[1];
+ }
+ f.spicy=/\b(spicy|hot|fiery|chilli|chili|schezwan|peri peri)\b/.test(t);
+ return f;
+}
 function retrieve(message,catalog,history){
- const groups=[];for(const mention of splitMentions(message)){const matches=rankCandidates(mention,catalog);if(matches.length)groups.push({mention,matches:matches.slice(0,6)})}
- const chosen=new Map();for(const g of groups)for(const d of g.matches){const old=chosen.get(d.id);if(!old||d.matchScore>old.matchScore)chosen.set(d.id,d)}
+ const userTurns=(history||[]).filter(x=>x.role==="user");
  const assistantTurns=(history||[]).filter(x=>x.role==="model");
- const lastAssistant=normalise(assistantTurns.slice(-1)[0]?.parts?.[0]?.text||"");
- const recentAssistant=assistantTurns.slice(-3).map(x=>normalise(x.parts?.[0]?.text||"")).join(" ");
- const affirmative=/^(yes|yeah|yep|yup|sure|okay|ok|please|go ahead|do it|sounds good|absolutely)$/i.test(normalise(message));
- const followup=affirmative||/\b(add|put|include|order|get|those|them|that|same|both|one|two)\b/i.test(normalise(message));
- const priorContext=affirmative?lastAssistant:recentAssistant;
- if(followup&&priorContext){const prior=[];for(const d of catalog){const n=normalise(d.name);if(n.length>3&&priorContext.includes(n)){prior.push({...d,matchScore:1});if(!chosen.has(d.id))chosen.set(d.id,{...d,matchScore:1})}}for(const d of prior)groups.push({mention:"previously discussed "+d.name,matches:[d]})}
- const filters=filtersFor(message);
- const filtered=catalog.filter(d=>{if(filters.diet&&d.diet!==filters.diet)return false;if(filters.maxPrice!==null&&Number(d.price)>filters.maxPrice)return false;if(filters.category&&!normalise(d.cat+" "+d.cuisine+" "+d.section).includes(filters.category))return false;if(filters.spicy&&!/spicy|chilli|chili|hot|schezwan|peri peri/i.test(d.name+" "+d.desc+" "+d.keywords))return false;return true}).sort((a,b)=>Number(a.price)-Number(b.price)).slice(0,24);
- for(const d of filtered)if(!chosen.has(d.id))chosen.set(d.id,{...d,matchScore:.51});
- const items=[...chosen.values()].slice(0,36).map(d=>({id:d.id,name:d.name,category:d.cat,section:d.section,subcategory:d.subcategory,price:d.price,diet:d.diet,description:d.desc||"",available:d.available!==false,matchScore:d.matchScore}));
- const hasRelevantContext=groups.length>0||Boolean(filters.diet||filters.maxPrice!==null||filters.category||filters.spicy);return{items,groups:groups.map(g=>({mention:g.mention,matches:g.matches.map(d=>({id:d.id,name:d.name,price:d.price,diet:d.diet,score:d.matchScore}))})),hasRelevantContext};
+ const current=normalise(message);
+ const showMore=/^(show more|more options|more dishes|see more|another few|more please)$/.test(current);
+ const affirmative=/^(yes|yeah|yep|yup|sure|okay|ok|please|go ahead|do it|sounds good|absolutely)$/.test(current);
+ const previousUser=userTurns.length>1?userTurns[userTurns.length-2]?.parts?.[0]?.text:"";
+ const searchText=showMore&&previousUser?previousUser:message;
+ const previousAssistantText=assistantTurns.slice(-3).map(x=>x.parts?.[0]?.text||"").join(" ");
+ const groups=[];
+ for(const mention of splitMentions(searchText)){
+  const matches=rankCandidates(mention,catalog);
+  if(matches.length)groups.push({mention,matches:matches.slice(0,6)});
+ }
+ const chosen=new Map();
+ for(const group of groups)for(const dish of group.matches){
+  const existing=chosen.get(dish.id);
+  if(!existing||dish.matchScore>existing.matchScore)chosen.set(dish.id,dish);
+ }
+ const followup=affirmative||showMore||/\b(add|put|include|order|get|those|them|that|same|both|one|two)\b/.test(current);
+ if(followup&&previousAssistantText){
+  for(const dish of catalog){
+   const name=normalise(dish.name);
+   if(name.length>3&&normalise(previousAssistantText).includes(name)&&!chosen.has(dish.id)){
+    const candidate={...dish,matchScore:1};
+    chosen.set(dish.id,candidate);
+    groups.push({mention:"previously discussed "+dish.name,matches:[candidate]});
+   }
+  }
+ }
+ const filters=filtersFor(searchText,catalog);
+ const hasFilters=Boolean(filters.diet||filters.maxPrice!==null||filters.category||filters.spicy);
+ if(hasFilters){
+  let filtered=catalog.filter(dish=>{
+   if(filters.diet&&dish.diet!==filters.diet)return false;
+   if(filters.maxPrice!==null&&Number(dish.price)>filters.maxPrice)return false;
+   if(filters.category&&dish.cat!==filters.category)return false;
+   if(filters.spicy&&!/spicy|chilli|chili|hot|schezwan|peri peri/i.test(dish.name+" "+dish.desc+" "+dish.keywords))return false;
+   return true;
+  }).sort((a,b)=>Number(a.price)-Number(b.price));
+  if(showMore){
+   const alreadyShown=new Set();
+   for(const dish of catalog){
+    const name=normalise(dish.name);
+    if(name.length>3&&normalise(previousAssistantText).includes(name))alreadyShown.add(dish.id);
+   }
+   filtered=filtered.filter(dish=>!alreadyShown.has(dish.id));
+  }
+  for(const dish of filtered.slice(0,24))if(!chosen.has(dish.id))chosen.set(dish.id,{...dish,matchScore:.51});
+ }
+ const items=[...chosen.values()].slice(0,36).map(d=>({
+  id:d.id,name:d.name,category:d.cat,section:d.section,subcategory:d.subcategory,
+  price:d.price,diet:d.diet,description:d.desc||"",image:d.image||"",available:d.available!==false,matchScore:d.matchScore
+ }));
+ return{
+  items,
+  groups:groups.map(group=>({mention:group.mention,matches:group.matches.map(d=>({id:d.id,name:d.name,price:d.price,diet:d.diet,score:d.matchScore}))})),
+  hasRelevantContext:groups.length>0||hasFilters||showMore||affirmative,
+  isRecommendation:hasFilters||showMore
+ };
 }
 function cleanCatalog(raw){
  if(!Array.isArray(raw))return[];
@@ -56,8 +126,9 @@ function cleanCatalog(raw){
   keywords:String(d?.keywords||"").slice(0,180),
   aliases:String(d?.aliases||"").slice(0,120),
   available:d?.available===true,
-  imageStatus:String(d?.imageStatus||"")
- })).filter(d=>Number.isSafeInteger(d.id)&&d.id>0&&d.name&&d.price!==null&&d.price>=0&&d.diet!=="nonveg"&&d.available&&d.imageStatus==="ready"&&!HIDDEN_CATEGORIES.has(d.cat));
+  imageStatus:String(d?.imageStatus||""),
+  image:String(d?.image||d?.img||"").trim().slice(0,240)
+ })).filter(d=>Number.isSafeInteger(d.id)&&d.id>0&&d.name&&d.price!==null&&d.price>=0&&d.available&&d.imageStatus==="ready"&&d.image);
 }
 function cleanHistory(raw){if(!Array.isArray(raw))return[];const out=[];let prev=null;for(const x of raw.slice(-MAX_HISTORY)){if(!x||!["user","model"].includes(x.role)||typeof x.text!=="string")continue;const text=x.text.trim().slice(0,MAX_MESSAGE);if(!text||x.role===prev)continue;out.push({role:x.role,parts:[{text}]});prev=x.role}while(out.length&&out[0].role==="model")out.shift();return out}
 function cleanCart(raw,catalog){if(!Array.isArray(raw))return[];const map=new Map(catalog.map(d=>[d.id,d]));return raw.slice(0,80).map(x=>{const id=Number(x?.id),quantity=Math.max(0,Math.min(30,Math.floor(Number(x?.quantity)||0))),d=map.get(id);return d&&quantity?{id,name:d.name,quantity,price:d.price}:null}).filter(Boolean)}
@@ -97,12 +168,14 @@ function promptFor(retrieval,cart){
  "The MENU MATCHES are the only source of truth for currently visible dishes, names, prices and dietary labels. The catalogue excludes hidden, unavailable, non-veg and image-pending items. Never invent dishes, prices, ingredients, stock or order status, and never recommend an item absent from MENU MATCHES.",
  "When spelling is unclear, match against the current MENU MATCHES and use a canonical menu item ID only when one result is clearly stronger. Never use remembered examples or general food knowledge as proof that a dish is available.",
  "When a customer clearly wants a dish added (add/order/get/bring/I want/can I have), call add_items_to_cart and respect quantities. A clear affirmative reply such as yes, sure or go ahead directly after you ask whether to add the dishes means add the dishes you just suggested. For multiple requested dishes, add each exact match.",
+ "For menu browsing or recommendation searches, do not print a long list of dish names or prices. Give one short introduction only; the client will display the actual menu dish cards with images, dietary labels and Add buttons. Never repeat details that the cards already show.",
  "If several similar dishes match an ambiguous phrase such as 'burger', ask the customer to choose. Never silently substitute or add a random item.",
  "Recommendations are not orders. Do not add suggested dishes unless the customer explicitly asked you to add/order them. If there is no reliable match, say you could not find that item in the current menu and ask whether the customer wants suggestions from available items. Never substitute silently.",
  "Use set_cart_quantity, remove_cart_items and show_cart to operate on the current bag. Use open_checkout only when asked. Browser code applies validated actions.",
  "This is a dine-in menu and ordering flow. Customers place dine-in orders and pay at the reception counter. For home delivery, tell them to call the restaurant. Do not offer delivery checkout, ask for delivery addresses, or claim delivery has been arranged. Table reservations and live staff messaging are not connected. Do not collect booking details, claim that a reservation or staff message was submitted, or say a person has been notified. Direct customers to the website’s Find Us section to contact the restaurant.",
  "Never guess about allergens, cross-contamination, halal/Jain status or food safety. Explain that the website cannot verify these details and direct the customer to contact the restaurant through Find Us.",
  "Keep responses concise, warm and helpful. Mention prices only from MENU MATCHES and format them as ₹.",
+ "If the customer says show more, continue the previous menu filters and offer different matching dishes. If they say yes after a clear offer, treat it as consent to the offer; if they say no, do not add anything.",
  "",
  "MENU MATCHES:",JSON.stringify(retrieval.items),
  "MATCH GROUPS:",JSON.stringify(retrieval.groups),
@@ -154,17 +227,19 @@ export default{
    if(!upstream.ok){
     const status=String(result?.error?.status||""),message=String(result?.error?.message||"");
     if(upstream.status===401||upstream.status===403)return json({code:"API_KEY_REJECTED",error:"Google rejected the Gemini API key. Check its Vercel value and Gemini API permissions."},502,cors||{});
-    if(upstream.status===404)return json({code:"MODEL_NOT_FOUND",error:"The configured Gemini model was not found. Remove GEMINI_MODEL or select a supported model."},502,cors||{});
-    if(upstream.status===429||status==="RESOURCE_EXHAUSTED")return json({code:"GEMINI_QUOTA",error:"Gemini reached a quota or rate limit. Please try again later."},429,cors||{});
-    console.error("Gemini request failed:",upstream.status,message.slice(0,350));
-    return json({code:"GEMINI_UPSTREAM",error:"Google Gemini could not answer right now."},502,cors||{});
+    if(upstream.status===404)return json({code:"MODEL_NOT_FOUND",error:"The configured Gemini model was not found. Remove GEMINI_MODEL or select a supported model.",model},502,cors||{});
+    if(upstream.status===429||status==="RESOURCE_EXHAUSTED")return json({code:"GEMINI_QUOTA",error:"Gemini reached a quota or rate limit. Please try again later.",model},429,cors||{});
+    console.error("Gemini request failed:",upstream.status,status,message.slice(0,500));
+    const code=upstream.status===400?"GEMINI_REQUEST_INVALID":upstream.status>=500?"GEMINI_UPSTREAM":"GEMINI_REQUEST_FAILED";
+    return json({code,error:"Gemini could not complete this request. Please retry.",model,upstreamStatus:upstream.status,upstreamCode:status||"UNKNOWN"},502,cors||{});
    }
    const parts=result?.candidates?.[0]?.content?.parts||[];
    const rawCalls=parts.filter(p=>p.functionCall);
    const actions=validateCalls(parts,catalog,retrieval,cart);
    const textReply=parts.filter(p=>typeof p.text==="string").map(p=>p.text).join("").trim();
    const reply=(rawCalls.length?(actions.length?fallbackReply(actions,cart):"I couldn't safely match that request to an available dish or a current bag item. Tell me the dish name, or choose one of the suggestions below."):textReply||fallbackReply(actions,cart)).slice(0,1800);
-   return json({reply,actions,suggestions:retrieval.hasRelevantContext?retrieval.items.slice(0,6).map(d=>({id:d.id,name:d.name,price:d.price,diet:d.diet,category:d.category||d.cat,matchScore:d.matchScore})):[],model,turn:{toolCalls:rawCalls.length,matchedMenuItems:retrieval.items.length}},200,cors||{});
+   const suggestions=retrieval.hasRelevantContext?retrieval.items.slice(0,8).map(d=>({id:d.id,name:d.name,price:d.price,diet:d.diet,category:d.category,description:d.description,image:d.image,matchScore:d.matchScore})):[]; 
+   return json({reply,actions,suggestions,model:result?.modelVersion||model,turn:{toolCalls:rawCalls.length,matchedMenuItems:retrieval.items.length}},200,cors||{});
   }catch(error){
    if(error?.name==="AbortError")return json({code:"GEMINI_TIMEOUT",error:"Olive took too long to answer. Please try again."},504,cors||{});
    console.error("Olive API error:",error?.message||error);return json({code:"OLIVE_SERVER_ERROR",error:"Olive hit a server error. Please try again."},500,cors||{});

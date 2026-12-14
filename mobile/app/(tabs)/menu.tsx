@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
   filterText: { color: theme.colors.muted, fontSize: 10, fontWeight: "700" },
   filterTextActive: { color: theme.colors.white },
   categoryScroll: { flexGrow: 0, flexShrink: 0, height: 54, minHeight: 54, maxHeight: 54, width: "100%" },
-  categories: { flexDirection: "row", flexWrap: "nowrap", width: "100%", paddingHorizontal: 20, gap: 8, paddingTop: 2, paddingBottom: 10, alignItems: "center" },
+  categories: { flexDirection: "row", flexWrap: "nowrap", paddingHorizontal: 20, gap: 8, paddingTop: 2, paddingBottom: 10, alignItems: "center" },
   category: { minHeight: 38, minWidth: 68, justifyContent: "center", alignItems: "center", flexShrink: 0, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: "#D8D3C8", backgroundColor: "#FFFEFA" },
   categoryActive: { backgroundColor: theme.colors.green, borderColor: theme.colors.green },
   categoryText: { color: theme.colors.ink, fontSize: 12, lineHeight: 16, fontWeight: "800", includeFontPadding: false, flexShrink: 0, textAlign: "center" },

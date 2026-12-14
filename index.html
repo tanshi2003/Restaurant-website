@@ -78,13 +78,58 @@
 .chat-suggestion button:disabled{opacity:.5;cursor:not-allowed}
 .chat-footnote{padding:0 14px 10px;color:#8a897e;font-size:9px;line-height:1.45;background:#fffefa}
 
+
+.account-btn{display:inline-flex;align-items:center;gap:7px}
+.account-modal{z-index:88}
+.accountbox{width:min(560px,100%)}
+.account-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px}
+.account-head h3{margin:7px 0}
+.account-head p{margin:0;max-width:390px}
+.account-tabs{display:flex;gap:8px;background:#f0eee7;padding:5px;border-radius:999px;margin:18px 0}
+.account-tabs button{flex:1;border:0;border-radius:999px;background:transparent;padding:10px;font-size:12px;font-weight:700;color:var(--muted)}
+.account-tabs button.active{background:#fffefa;color:var(--green);box-shadow:0 1px 5px #252b2210}
+.account-form .field{margin:11px 0}
+.account-form .field input{width:100%}
+.auth-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;flex-wrap:wrap}
+.auth-link{border:0;background:transparent;color:var(--green);font-size:11px;font-weight:700;padding:8px 0}
+.auth-message{display:none;margin:12px 0;padding:11px 13px;background:#eef4ec;border:1px solid #dce8d7;border-radius:10px;color:#315b42;font-size:12px;line-height:1.5}
+.auth-message.show{display:block}
+.auth-message.error{background:#fff1ee;border-color:#f0c8bf;color:#873d31}
+.account-profile{border-top:1px solid var(--line);padding-top:18px;margin-top:18px}
+.account-profile h4{font:600 20px "Playfair Display",serif;margin:0 0 10px}
+.account-orders{display:grid;gap:10px;margin-top:12px}
+.account-order{border:1px solid var(--line);border-radius:12px;padding:13px;background:#fffefa}
+.account-order-top{display:flex;justify-content:space-between;gap:10px;align-items:start}
+.account-order strong{font-size:12px}
+.account-order small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
+.account-order-items{font-size:11px;color:var(--muted);line-height:1.55;margin:9px 0}
+.account-order-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11px}
+.order-status{border-radius:999px;padding:5px 9px;background:var(--green2);color:var(--green);font-weight:700}
+.account-empty{font-size:12px;color:var(--muted);padding:14px;border:1px dashed var(--line);border-radius:10px}
+.checkout-summary{background:#f4f1e9;border-radius:11px;padding:12px 14px;margin:8px 0 14px}
+.checkout-summary .totalline{margin:5px 0}
+.checkout-hint{font-size:11px;line-height:1.55;color:var(--muted);margin:9px 0}
+.account-btn:focus-visible,.auth-link:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
+@media(max-width:550px){.account-btn{display:inline-flex;padding:9px 12px;font-size:11px}.navright{gap:7px}.accountbox{padding:21px}.auth-actions{align-items:stretch}.auth-actions .primary{flex:1}}
+
+
+.payment-choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.payment-choice{min-width:0;display:flex;align-items:center;gap:10px;text-align:left;padding:13px;border:1px solid var(--line);border-radius:12px;background:#fffefa;color:var(--ink);transition:border-color .15s,background .15s}
+.payment-choice.active{border-color:var(--green);background:var(--green2)}
+.payment-choice-icon{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:10px;background:#f0eee5;color:var(--green);font-size:19px;font-weight:700}
+.payment-choice-copy{min-width:0;display:flex;flex-direction:column;gap:4px}
+.payment-choice-copy strong{font-size:11px}
+.payment-choice-copy small{font-size:9px;color:var(--muted);line-height:1.4}
+.payment-choice-tag{margin-left:auto;align-self:flex-start;font-size:8px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#94512d;background:#f9eee5;border-radius:999px;padding:5px 7px}
+@media(max-width:480px){.payment-choices{grid-template-columns:1fr}.payment-choice{padding:11px}}
+
 </style>
 </head>
 <body>
 <div class="announcement">A LITTLE JOY, FRESHLY MADE · FREE DELIVERY ON ORDERS OVER ₹799</div>
-<header class="nav"><a class="brand" href="#" style="text-decoration:none;color:inherit">saffron<span>&</span>stone.</a><nav class="navlinks"><button type="button" data-open-category-picker>Our menu</button><a href="#story">Our story</a><a href="#visit">Find us</a></nav><div class="navright"><button class="pill" id="exploreMenuBtn" type="button">Explore menu</button><button class="cartbtn" id="openCart">Your bag <span class="cartcount" id="cartCount">0</span></button></div></header>
+<header class="nav"><a class="brand" href="#" style="text-decoration:none;color:inherit">saffron<span>&</span>stone.</a><nav class="navlinks"><button type="button" data-open-category-picker>Our menu</button><a href="#story">Our story</a><a href="#visit">Find us</a></nav><div class="navright"><button class="pill account-btn" id="accountBtn" type="button">Sign in</button><button class="pill" id="exploreMenuBtn" type="button">Explore menu</button><button class="cartbtn" id="openCart">Your bag <span class="cartcount" id="cartCount">0</span></button></div></header>
 <main>
-<section class="hero"><div class="herocopy"><div class="eyebrow">A modern Indian kitchen · Est. 2021</div><h1 class="serif">Good food.<br><em>Good mood.</em><br>Always.</h1><p>Comforting favourites, seasonal plates and little surprises from our kitchen. Made with care, served with a generous side of joy.</p><div class="herobtns"><button class="primary" id="heroExploreMenu" type="button">Explore menu ↗</button><a class="secondary" href="#story">Get to know us</a></div><div class="hero-note"><div><b>1,000+ menu entries</b>something for every craving</div><div><b>17 collections</b>from comfort food to café treats</div><div><b>Olive, your AI guide</b>food help, not guesswork</div></div></div><div class="heroimg"><img src="https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=1200&q=85" alt="Beautifully presented Indian thali"><div class="stamp">made with<br>love & a<br>pinch of joy</div></div></section>
+<section class="hero"><div class="herocopy"><div class="eyebrow">A modern Indian kitchen · Freshly made</div><h1 class="serif">Good food.<br><em>Good mood.</em><br>Always.</h1><p>Comforting favourites, seasonal plates and little surprises from our kitchen. Made with care, served with a generous side of joy.</p><div class="herobtns"><button class="primary" id="heroExploreMenu" type="button">Explore menu ↗</button><a class="secondary" href="#story">Get to know us</a></div><div class="hero-note"><div><b>600+ dishes and drinks</b>something for every craving</div><div><b>17 collections</b>from comfort food to café treats</div><div><b>Olive, your AI guide</b>food help, not guesswork</div></div></div><div class="heroimg"><img src="https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=1200&q=85" alt="Beautifully presented Indian thali"><div class="stamp">made with<br>love & a<br>pinch of joy</div></div></section>
 <section class="section" id="menu"><div class="sectionhead"><div><div class="eyebrow">From our kitchen to your table</div><h2 id="menuTitle">Made to make you happy.</h2></div><p>Thoughtful ingredients, big flavours and the kind of food you'll think about tomorrow.</p></div><div class="menu-toolbar">
   <button class="secondary menu-category-trigger" id="browseCategories" type="button">Browse categories ↗</button>
   <div class="diet-filters" id="dietFilters" aria-label="Dietary filter">
@@ -100,8 +145,8 @@
 <div class="menu-more-wrap"><button class="secondary menu-more" id="loadMore" type="button">Show more dishes ↓</button></div>
 <div class="story reveal" id="story"><div class="storyimg"><img src="https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=1000&q=85" alt="Warm restaurant table setting"></div><div><div class="eyebrow">A seat at our table</div><h2 class="serif">Food tastes better<br>when it means more.</h2><p>We started Saffron & Stone with one simple thought: everyday food deserves a little occasion. We cook in small batches, choose ingredients with intention and bring familiar flavours together with a fresh point of view.</p><p>Come hungry. Leave happy. That's the whole philosophy.</p><a class="secondary" href="#menu" style="display:inline-block;margin-top:8px">Find your favourite ↗</a></div></div>
 <div class="benefits reveal"><div class="benefit"><b>01 · Fresh, never fussy</b><p>Made to order with ingredients we feel good about.</p></div><div class="benefit"><b>02 · A little something for everyone</b><p>Vegetarian favourites and hearty comfort classics.</p></div><div class="benefit"><b>03 · Happiness, delivered</b><p>Carefully packed and on its way to your door.</p></div></div></section>
-<section class="section" id="visit" style="padding-top:0"><div style="background:var(--green);color:white;border-radius:22px;padding:38px 5vw;display:flex;justify-content:space-between;align-items:center;gap:25px;flex-wrap:wrap"><div><div class="eyebrow" style="color:#f5b28e">Come say hello</div><h2 class="serif" style="margin:12px 0 5px">Your table is waiting.</h2><p style="color:#dce5d9;font-size:13px;margin:0">Open daily · 11:00 AM – 11:00 PM · 12 Garden Lane, New Delhi</p></div><a href="#menu" class="secondary" style="background:#fff;color:var(--green);border:0">Order online ↗</a></div></section>
-</main><footer class="footer"><div><div class="brand" style="color:#fff">saffron<span>&</span>stone.</div><p>Made with care. Served with joy.</p></div><div><b style="font:600 20px 'Playfair Display'">Stay in the loop.</b><p>Fresh menus, little treats and good things.</p></div><div><p>© 2025 Saffron & Stone · Demo restaurant website</p></div></footer>
+<section class="section" id="visit" style="padding-top:0"><div style="background:var(--green);color:white;border-radius:22px;padding:38px 5vw;display:flex;justify-content:space-between;align-items:center;gap:25px;flex-wrap:wrap"><div><div class="eyebrow" style="color:#f5b28e">Come say hello</div><h2 class="serif" style="margin:12px 0 5px">Your table is waiting.</h2><p style="color:#dce5d9;font-size:13px;margin:0">Freshly prepared dishes · Order online for delivery</p></div><a href="#menu" class="secondary" style="background:#fff;color:var(--green);border:0">Order online ↗</a></div></section>
+</main><footer class="footer"><div><div class="brand" style="color:#fff">saffron<span>&</span>stone.</div><p>Made with care. Served with joy.</p></div><div><b style="font:600 20px 'Playfair Display'">Stay in the loop.</b><p>Fresh menus, little treats and good things.</p></div><div><p>© 2026 Saffron & Stone · Made fresh, served with care.</p></div></footer>
 <div class="modal category-modal" id="categoryModal" aria-hidden="true">
   <section class="category-dialog" role="dialog" aria-modal="true" aria-labelledby="categoryTitle">
     <div class="category-heading">
@@ -116,9 +161,103 @@
   </section>
 </div>
 <div class="drawerback" id="drawerBack"><aside class="drawer"><div class="drawertop"><h3>Your bag</h3><button class="iconbtn" id="closeCart">✕</button></div><div class="cartitems" id="cartItems"></div><div class="total"><div class="totalline"><span>Subtotal</span><b id="subtotal">₹0</b></div><div class="totalline"><span>Delivery</span><b id="delivery">₹0</b></div><div class="totalline" style="font-size:16px"><b>Total</b><b id="grandTotal">₹0</b></div><button class="primary checkout" id="checkoutBtn">Continue to checkout →</button></div></aside></div>
-<div class="modal" id="checkoutModal"><div class="modalbox"><div style="display:flex;justify-content:space-between"><div><div class="eyebrow">Almost there</div><h3>Your details</h3><p>This demo checkout creates an order summary. No payment is collected.</p></div><button class="iconbtn" id="closeCheckout">✕</button></div><form id="checkoutForm"><div class="formgrid"><div class="field"><label>Full name</label><input name="name" required placeholder="Your name"></div><div class="field"><label>Phone number</label><input name="phone" required type="tel" pattern="[0-9+ -]{8,15}" placeholder="+91"></div><div class="field full"><label>Delivery address</label><textarea name="address" required rows="2" placeholder="House, street, area, landmark"></textarea></div><div class="field full"><label>Payment method</label><select name="payment" id="paymentMethod"><option value="upi">UPI / QR payment</option><option value="cod">Cash on delivery</option></select></div><div class="field full" id="upiNote"><div style="background:#eef4ec;border:1px solid #dce8d7;border-radius:10px;padding:12px;font-size:11px;line-height:1.6;color:#315b42"><b>UPI selected</b><br>UPI is shown as a checkout option in this preview. Live payment requires the restaurant’s verified merchant UPI ID or a payment gateway. No money is collected in this demo.</div></div></div><button class="primary checkout" type="submit">Place demo order</button></form></div></div>
-<button class="chatfab" id="chatFab">✳ Ask our food guide</button><section class="chatbox" id="chatBox"><div class="chathead"><div><strong>Meet Olive 🌿</strong><small id="chatStatus">Connecting to Olive…</small></div><button id="closeChat" class="iconbtn" style="background:#ffffff25;color:white">✕</button></div><div class="chatmessages" id="chatMessages"><div class="bubble">Hey, I’m Olive 🌿 I can find dishes even when the spelling is a little wild, explain the menu, add items to your bag and update quantities. Tell me what you’d like!</div></div><div class="quick"><button data-q="Add 1 Butter Chicken">Add Butter Chicken 🍛</button><button data-q="Show vegetarian dishes under ₹300">Veg under ₹300 🥬</button><button data-q="Show my bag">My bag 🛍️</button><button data-q="I want something spicy and filling">Spicy & filling 🌶️</button></div><div class="chat-footnote">Olive can update your bag in this browser. Checkout is still a preview until a live order and payment service are connected.</div><form class="chatinput" id="chatForm"><input id="chatInput" placeholder="Tell me what you fancy…" autocomplete="off"><button aria-label="Send">↑</button></form></section><div class="toast" id="toast"></div>
-<script src="menu-data.js"></script>
+<div class="modal account-modal" id="accountModal" aria-hidden="true">
+  <section class="modalbox accountbox" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
+    <div class="account-head">
+      <div>
+        <div class="eyebrow">Your Saffron & Stone account</div>
+        <h3 id="accountTitle">Welcome back</h3>
+        <p id="accountSubtitle">Sign in to place an order, save your details and see your order history.</p>
+      </div>
+      <button class="iconbtn" id="closeAccount" type="button" aria-label="Close account">✕</button>
+    </div>
+    <div id="authMessage" class="auth-message" role="status" aria-live="polite"></div>
+    <div id="authView">
+      <div class="account-tabs" role="tablist" aria-label="Account access">
+        <button class="active" id="signInTab" type="button" data-auth-tab="signin">Sign in</button>
+        <button id="signUpTab" type="button" data-auth-tab="signup">Create account</button>
+      </div>
+      <form id="authForm" class="account-form">
+        <div id="signupFields" hidden>
+          <div class="field"><label for="authName">Full name</label><input id="authName" name="name" type="text" autocomplete="name" minlength="2" placeholder="Your full name"></div>
+          <div class="field"><label for="authPhone">Phone number</label><input id="authPhone" name="phone" type="tel" autocomplete="tel" placeholder="+91"></div>
+        </div>
+        <div class="field"><label for="authEmail">Email address</label><input id="authEmail" name="email" type="email" autocomplete="email" required placeholder="you@example.com"></div>
+        <div class="field"><label for="authPassword">Password</label><input id="authPassword" name="password" type="password" autocomplete="current-password" minlength="8" required placeholder="At least 8 characters"></div>
+        <div class="auth-actions">
+          <button class="primary" id="authSubmit" type="submit">Sign in</button>
+          <button class="auth-link" id="forgotPassword" type="button">Forgot password?</button>
+        </div>
+        <button class="auth-link" id="authModeToggle" type="button">New here? Create an account</button>
+      </form>
+    </div>
+    <div id="profileView" hidden>
+      <div class="account-profile">
+        <h4>Your details</h4>
+        <form id="profileForm" class="account-form">
+          <div class="field"><label for="profileName">Full name</label><input id="profileName" name="name" type="text" autocomplete="name" minlength="2" required></div>
+          <div class="field"><label for="profilePhone">Phone number</label><input id="profilePhone" name="phone" type="tel" autocomplete="tel" placeholder="+91"></div>
+          <div class="field"><label for="profileAddress">Saved delivery address</label><textarea id="profileAddress" name="address" rows="2" placeholder="House, street, area, landmark"></textarea></div>
+          <div class="auth-actions"><button class="primary" type="submit">Save details</button><button class="auth-link" id="signOutBtn" type="button">Sign out</button></div>
+        </form>
+      </div>
+      <div class="account-profile">
+        <div class="account-order-top"><h4>Your orders</h4><button class="auth-link" id="refreshOrders" type="button">Refresh</button></div>
+        <div id="accountOrders" class="account-orders"><div class="account-empty">Your orders will appear here.</div></div>
+      </div>
+    </div>
+    <div id="recoveryView" hidden class="account-profile">
+      <h4>Choose a new password</h4>
+      <p>Use at least 8 characters for your new password.</p>
+      <form id="recoveryForm" class="account-form">
+        <div class="field"><label for="recoveryPassword">New password</label><input id="recoveryPassword" type="password" minlength="8" autocomplete="new-password" required></div>
+        <div class="field"><label for="recoveryPasswordConfirm">Confirm new password</label><input id="recoveryPasswordConfirm" type="password" minlength="8" autocomplete="new-password" required></div>
+        <button class="primary" type="submit">Update password</button>
+      </form>
+    </div>
+  </section>
+</div>
+<div class="modal" id="checkoutModal">
+  <div class="modalbox">
+    <div style="display:flex;justify-content:space-between;gap:15px">
+      <div><div class="eyebrow">A few details before we cook</div><h3>Your delivery</h3><p>Review your details and choose how you would like to pay.</p></div>
+      <button class="iconbtn" id="closeCheckout" type="button" aria-label="Close checkout">✕</button>
+    </div>
+    <div class="checkout-summary">
+      <div class="totalline"><span>Food subtotal</span><b id="checkoutSubtotal">₹0</b></div>
+      <div class="totalline"><span>Delivery</span><b id="checkoutDelivery">₹0</b></div>
+      <div class="totalline" style="font-size:15px"><b>Total to pay</b><b id="checkoutTotal">₹0</b></div>
+    </div>
+    <form id="checkoutForm">
+      <div class="formgrid">
+        <div class="field"><label for="checkoutName">Full name</label><input id="checkoutName" name="name" required autocomplete="name" placeholder="Your name"></div>
+        <div class="field"><label for="checkoutPhone">Phone number</label><input id="checkoutPhone" name="phone" required type="tel" pattern="[0-9+() -]{8,18}" autocomplete="tel" placeholder="+91"></div>
+        <div class="field full"><label for="checkoutAddress">Delivery address</label><textarea id="checkoutAddress" name="address" required minlength="10" rows="2" autocomplete="street-address" placeholder="House, street, area, landmark"></textarea></div>
+        <div class="field full">
+          <label>Choose a payment preference</label>
+          <div class="payment-choices" role="group" aria-label="Payment preference">
+            <button class="payment-choice active" type="button" data-payment-method="online_ui" aria-pressed="true">
+              <span class="payment-choice-icon">↗</span>
+              <span class="payment-choice-copy"><strong>Online payment</strong><small>UPI · Cards · Net banking</small></span>
+              <span class="payment-choice-tag">UI only</span>
+            </button>
+            <button class="payment-choice" type="button" data-payment-method="cod" aria-pressed="false">
+              <span class="payment-choice-icon">₹</span>
+              <span class="payment-choice-copy"><strong>Cash on delivery</strong><small>Pay when your order arrives</small></span>
+            </button>
+          </div>
+          <input type="hidden" name="payment" id="paymentMethod" value="online_ui">
+        </div>
+        <div class="field full"><div id="paymentNote" class="checkout-hint">Payment options are shown for the checkout experience. Online transactions are not enabled, and no money is collected on this website. The restaurant will contact you to arrange payment.</div></div>
+      </div>
+      <p id="checkoutMessage" class="checkout-hint" role="status" aria-live="polite"></p>
+      <button class="primary checkout" id="placeOrderBtn" type="submit">Place order securely</button>
+      <p class="checkout-hint">By placing your order, you agree that the restaurant may use these details to fulfil your delivery.</p>
+    </form>
+  </div>
+</div>
+<button class="chatfab" id="chatFab">✳ Ask our food guide</button><section class="chatbox" id="chatBox"><div class="chathead"><div><strong>Meet Olive 🌿</strong><small id="chatStatus">Connecting to Olive…</small></div><button id="closeChat" class="iconbtn" style="background:#ffffff25;color:white">✕</button></div><div class="chatmessages" id="chatMessages"><div class="bubble">Hey, I’m Olive 🌿 I can find dishes even when the spelling is a little wild, explain the menu, add items to your bag and update quantities. Tell me what you’d like!</div></div><div class="quick"><button data-q="Add 1 Butter Chicken">Add Butter Chicken 🍛</button><button data-q="Show vegetarian dishes under ₹300">Veg under ₹300 🥬</button><button data-q="Show my bag">My bag 🛍️</button><button data-q="I want something spicy and filling">Spicy & filling 🌶️</button></div><div class="chat-footnote">Olive can help you choose dishes and manage your bag. Sign in at checkout to place an order.</div><form class="chatinput" id="chatForm"><input id="chatInput" placeholder="Tell me what you fancy…" autocomplete="off"><button aria-label="Send">↑</button></form></section><div class="toast" id="toast"></div>
+<script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="menu-data.js"></script>
 <script>
 const CHAT_API_URL = window.RESTAURANT_CHAT_ENDPOINT ||
   "https://restaurant-website-psi-umber.vercel.app/api/chat";
@@ -194,7 +333,7 @@ document.getElementById("menuSearch").addEventListener("input",e=>{searchQuery=e
 document.getElementById("loadMore").addEventListener("click",()=>{visibleCount+=24;renderMenu()});
 const back=document.getElementById("drawerBack");document.getElementById("openCart").onclick=()=>{back.classList.add("open");updateCart()};document.getElementById("closeCart").onclick=()=>back.classList.remove("open");back.onclick=e=>{if(e.target===back)back.classList.remove("open")};
 document.getElementById("checkoutBtn").onclick=()=>{if(Object.keys(cart).length)document.getElementById("checkoutModal").classList.add("open")};document.getElementById("closeCheckout").onclick=()=>document.getElementById("checkoutModal").classList.remove("open");
-document.getElementById("checkoutForm").onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),order=Object.entries(cart).map(([id,q])=>q+" × "+dishes.find(d=>d.id==id).name).join(", "),payment=f.get("payment")==="upi"?"UPI / QR selected (demo only, no payment collected)":"Cash on delivery (demo only)";alert("Thanks, "+f.get("name")+"!\nOrder: "+order+"\nPayment: "+payment+"\nDelivery address: "+f.get("address")+"\nThis preview does not send orders to a restaurant or process payments.");cart={};updateCart();e.target.reset();document.getElementById("upiNote").hidden=false;document.getElementById("checkoutModal").classList.remove("open");back.classList.remove("open")};
+document.getElementById("checkoutForm").onsubmit=e=>e.preventDefault();
 const chat=document.getElementById("chatBox"),msgs=document.getElementById("chatMessages");
 function loadOliveSession(){try{const value=JSON.parse(sessionStorage.getItem("saffronStoneOliveSession")||"[]");return Array.isArray(value)?value.filter(x=>x&&["user","model"].includes(x.role)&&typeof x.text==="string").slice(-12):[]}catch{return[]}}
 function saveOliveSession(){try{sessionStorage.setItem("saffronStoneOliveSession",JSON.stringify(chatHistory.slice(-12)))}catch{}}
@@ -294,6 +433,7 @@ async function sendChat(text){
 document.getElementById("chatForm").onsubmit=e=>{e.preventDefault();const inp=document.getElementById("chatInput");const value=inp.value;inp.value="";sendChat(value)};
 document.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>sendChat(b.dataset.q));
 const observer=new IntersectionObserver(entries=>entries.forEach(x=>{if(x.isIntersecting){x.target.classList.add("visible");observer.unobserve(x.target)}}),{threshold:.12});document.querySelectorAll(".reveal").forEach(el=>observer.observe(el));
-document.getElementById("paymentMethod").addEventListener("change",e=>{document.getElementById("upiNote").hidden=e.target.value!=="upi"});renderMenu();updateCart();
+renderMenu();updateCart();
 </script>
+<script src="account-checkout.js"></script>
 </body></html>

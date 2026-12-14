@@ -1,0 +1,496 @@
+(() => {
+  "use strict";
+
+  const config = window.RESTAURANT_APP_CONFIG || {};
+  const apiUrl = String(config.orderApiUrl || "").replace(/\/+$/, "");
+  const accountModal = document.getElementById("accountModal");
+  const checkoutModal = document.getElementById("checkoutModal");
+  const accountButton = document.getElementById("accountBtn");
+  const authView = document.getElementById("authView");
+  const profileView = document.getElementById("profileView");
+  const authForm = document.getElementById("authForm");
+  const checkoutForm = document.getElementById("checkoutForm");
+  const authMessage = document.getElementById("authMessage");
+  const checkoutMessage = document.getElementById("checkoutMessage");
+  const placeOrderButton = document.getElementById("placeOrderBtn");
+
+  let accountClient = null;
+  let accountUser = null;
+  let accountMode = "signin";
+  let pendingCheckout = false;
+  let accountRecoveryMode = false;
+  let ordersRequest = 0;
+
+  function message(node, text, isError) {
+    if (!node) return;
+    node.textContent = text || "";
+    node.classList.toggle("show", Boolean(text));
+    node.classList.toggle("error", Boolean(text && isError));
+  }
+
+  function escapeText(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, char => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[char]);
+  }
+
+  function configured() {
+    return Boolean(window.supabase && typeof window.supabase.createClient === "function" &&
+      config.supabaseUrl && config.supabaseAnonKey);
+  }
+
+  if (configured()) {
+    accountClient = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+    });
+  }
+
+  function accountOpen() {
+    accountModal.classList.add("open");
+    accountModal.setAttribute("aria-hidden", "false");
+    document.body.style.overflow = "hidden";
+    if (!accountClient) {
+      authView.hidden = false;
+      profileView.hidden = true;
+      message(authMessage, "Connect the Supabase project URL and public anon key in config.js to enable secure customer accounts.", true);
+      return;
+    }
+    message(authMessage, "");
+    accountRender();
+  }
+
+  function accountClose() {
+    accountModal.classList.remove("open");
+    accountModal.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = checkoutModal.classList.contains("open") ? "hidden" : "";
+  }
+
+  function updateAccountButton() {
+    if (!accountButton) return;
+    if (!accountUser) {
+      accountButton.textContent = "Sign in";
+      return;
+    }
+    const name = String(accountUser.user_metadata?.full_name || accountUser.email || "Account").trim().split(/\s+/)[0];
+    accountButton.textContent = "Hi, " + name;
+  }
+
+  function setAuthMode(mode) {
+    accountMode = mode === "signup" ? "signup" : "signin";
+    const signup = accountMode === "signup";
+    document.getElementById("signupFields").hidden = !signup;
+    document.getElementById("authName").required = signup;
+    document.getElementById("authPhone").required = signup;
+    document.getElementById("authPassword").autocomplete = signup ? "new-password" : "current-password";
+    document.getElementById("accountTitle").textContent = signup ? "Create your account" : "Welcome back";
+    document.getElementById("accountSubtitle").textContent = signup
+      ? "A few details, then your favourite dishes are only a sign-in away."
+      : "Sign in to place an order, save your details and see your order history.";
+    document.getElementById("authSubmit").textContent = signup ? "Create account" : "Sign in";
+    document.getElementById("signInTab").classList.toggle("active", !signup);
+    document.getElementById("signUpTab").classList.toggle("active", signup);
+    document.getElementById("forgotPassword").hidden = signup;
+    document.getElementById("authModeToggle").textContent = signup
+      ? "Already have an account? Sign in"
+      : "New here? Create an account";
+    message(authMessage, "");
+  }
+
+  function accountRender() {
+    const signedIn = Boolean(accountUser);
+    const recoveryView = document.getElementById("recoveryView");
+    if (recoveryView) recoveryView.hidden = !accountRecoveryMode;
+    authView.hidden = signedIn || accountRecoveryMode;
+    profileView.hidden = !signedIn || accountRecoveryMode;
+    if (signedIn) {
+      const meta = accountUser.user_metadata || {};
+      document.getElementById("accountTitle").textContent = "Your account";
+      document.getElementById("accountSubtitle").textContent = accountUser.email || "Manage your details and recent orders.";
+      document.getElementById("profileName").value = meta.full_name || "";
+      document.getElementById("profilePhone").value = meta.phone || "";
+      document.getElementById("profileAddress").value = meta.address || "";
+      accountLoadOrders();
+    } else {
+      setAuthMode(accountMode);
+    }
+    updateAccountButton();
+  }
+
+  async function accountSetUser(user) {
+    const changed = (accountUser && accountUser.id) !== (user && user.id);
+    accountUser = user || null;
+    updateAccountButton();
+    if (accountModal.classList.contains("open")) accountRender();
+    if (accountUser && pendingCheckout) {
+      pendingCheckout = false;
+      accountClose();
+      openCheckout();
+    } else if (accountUser && changed) {
+      accountLoadOrders();
+    }
+  }
+
+  if (accountClient) {
+    accountClient.auth.getSession().then(({ data, error }) => {
+      if (error) console.warn("Could not restore customer session:", error.message);
+      accountSetUser(data?.session?.user || null);
+    }).catch(error => console.warn("Customer session restore failed:", error));
+    accountClient.auth.onAuthStateChange((event, session) => {
+      accountSetUser(session?.user || null);
+      if (event === "PASSWORD_RECOVERY") {
+        accountRecoveryMode = true;
+        accountOpen();
+        document.getElementById("recoveryPassword").focus();
+      }
+    });
+  } else {
+    updateAccountButton();
+  }
+
+  async function accountLoadOrders() {
+    const list = document.getElementById("accountOrders");
+    if (!list || !accountClient || !accountUser || !apiUrl) {
+      if (list) list.innerHTML = '<div class="account-empty">Order history will appear here after online ordering is connected.</div>';
+      return;
+    }
+    const requestId = ++ordersRequest;
+    list.innerHTML = '<div class="account-empty">Loading your orders…</div>';
+    try {
+      const { data } = await accountClient.auth.getSession();
+      const token = data?.session?.access_token;
+      if (!token) throw new Error("Please sign in again to view your orders.");
+      const response = await fetch(apiUrl, {
+        headers: { "Authorization": "Bearer " + token, "Accept": "application/json" },
+        cache: "no-store"
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || "Your orders could not be loaded.");
+      if (requestId !== ordersRequest) return;
+      const orders = Array.isArray(payload.orders) ? payload.orders : [];
+      if (!orders.length) {
+        list.innerHTML = '<div class="account-empty">No orders yet. Your first favourite is waiting in the menu.</div>';
+        return;
+      }
+      list.innerHTML = orders.map(order => {
+        const orderItems = Array.isArray(order.order_items) ? order.order_items : [];
+        const summary = orderItems.map(item => Number(item.quantity) + " × " + item.item_name).join(", ");
+        const date = order.created_at ? new Date(order.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "";
+        const status = String(order.order_status || "received").replace(/_/g, " ");
+        const payment = order.payment_method === "cod"
+          ? "Cash on delivery"
+          : "Online payment not collected";
+        return '<article class="account-order"><div class="account-order-top"><div><strong>Order #' +
+          escapeText(String(order.id).slice(-8).toUpperCase()) + '</strong><small>' + escapeText(date) +
+          '</small></div><span class="order-status">' + escapeText(status) + '</span></div><div class="account-order-items">' +
+          escapeText(summary || "Order details") + '</div><div class="account-order-bottom"><span>' +
+          escapeText(payment) + '</span><strong>' + rupee(Number(order.total) || 0) + '</strong></div></article>';
+      }).join("");
+    } catch (error) {
+      if (requestId === ordersRequest) list.innerHTML = '<div class="account-empty">' + escapeText(error.message || "Your orders could not be loaded.") + '</div>';
+    }
+  }
+
+  async function accountApiFetch(body, method) {
+    const { data, error } = await accountClient.auth.getSession();
+    if (error || !data?.session?.access_token) throw new Error("Your session has expired. Please sign in again.");
+    const response = await fetch(apiUrl, {
+      method: method || "POST",
+      headers: {
+        "Authorization": "Bearer " + data.session.access_token,
+        "Content-Type": "application/json",
+        "Accept": "application/json"
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+      cache: "no-store"
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(payload.error || "The restaurant service could not complete your request.");
+    return payload;
+  }
+
+  function updateCheckoutSummary() {
+    const rows = Object.entries(cart).map(([id, quantity]) => {
+      const dish = getDishById(id);
+      return dish ? { dish, quantity: Number(quantity) || 0 } : null;
+    }).filter(row => row && row.quantity > 0);
+    const subtotal = rows.reduce((sum, row) => sum + row.dish.price * row.quantity, 0);
+    const delivery = rows.length ? (subtotal >= 799 ? 0 : 35) : 0;
+    document.getElementById("checkoutSubtotal").textContent = rupee(subtotal);
+    document.getElementById("checkoutDelivery").textContent = delivery ? rupee(delivery) : rows.length ? "FREE" : "₹0";
+    document.getElementById("checkoutTotal").textContent = rupee(subtotal + delivery);
+  }
+
+  function selectPaymentMethod(method) {
+    const selectedMethod = method === "cod" ? "cod" : "online_ui";
+    document.getElementById("paymentMethod").value = selectedMethod;
+    document.querySelectorAll("[data-payment-method]").forEach(option => {
+      const selected = option.dataset.paymentMethod === selectedMethod;
+      option.classList.toggle("active", selected);
+      option.setAttribute("aria-pressed", String(selected));
+    });
+    document.getElementById("paymentNote").textContent = selectedMethod === "cod"
+      ? "Cash on delivery selected. Pay the delivery partner when your order arrives."
+      : "Payment options are shown for the checkout experience. Online transactions are not enabled, and no money is collected on this website. The restaurant will contact you to arrange payment.";
+  }
+
+  function openCheckout() {
+    if (!accountUser) {
+      pendingCheckout = true;
+      accountOpen();
+      message(authMessage, "Sign in or create an account to continue to checkout.", false);
+      return;
+    }
+    const meta = accountUser.user_metadata || {};
+    document.getElementById("checkoutName").value = meta.full_name || "";
+    document.getElementById("checkoutPhone").value = meta.phone || "";
+    document.getElementById("checkoutAddress").value = meta.address || "";
+    selectPaymentMethod(document.getElementById("paymentMethod").value);
+    updateCheckoutSummary();
+    message(checkoutMessage, "");
+    checkoutModal.classList.add("open");
+    document.body.style.overflow = "hidden";
+  }
+
+  function closeCheckout() {
+    checkoutModal.classList.remove("open");
+    document.body.style.overflow = accountModal.classList.contains("open") ? "hidden" : "";
+  }
+
+  function finishOrder(messageText) {
+    cart = {};
+    saveStoredCart();
+    updateCart();
+    checkoutForm.reset();
+    selectPaymentMethod("online_ui");
+    closeCheckout();
+    back.classList.remove("open");
+    toast(messageText);
+    if (accountUser) accountLoadOrders();
+  }
+
+  accountButton?.addEventListener("click", accountOpen);
+  document.getElementById("closeAccount").addEventListener("click", accountClose);
+  accountModal.addEventListener("click", event => {
+    if (event.target === accountModal) accountClose();
+  });
+
+  document.getElementById("signInTab").addEventListener("click", () => setAuthMode("signin"));
+  document.getElementById("signUpTab").addEventListener("click", () => setAuthMode("signup"));
+  document.getElementById("authModeToggle").addEventListener("click", () => setAuthMode(accountMode === "signup" ? "signin" : "signup"));
+
+  authForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!accountClient) {
+      message(authMessage, "Add your Supabase project URL and public anon key to config.js first.", true);
+      return;
+    }
+    const submit = document.getElementById("authSubmit");
+    const email = document.getElementById("authEmail").value.trim();
+    const password = document.getElementById("authPassword").value;
+    submit.disabled = true;
+    submit.textContent = accountMode === "signup" ? "Creating account…" : "Signing in…";
+    message(authMessage, "");
+    try {
+      if (accountMode === "signup") {
+        const name = document.getElementById("authName").value.trim();
+        const phone = document.getElementById("authPhone").value.trim();
+        const { data, error } = await accountClient.auth.signUp({
+          email, password,
+          options: {
+            emailRedirectTo: window.location.origin + window.location.pathname,
+            data: { full_name: name, phone: phone, address: "" }
+          }
+        });
+        if (error) throw error;
+        if (data.session?.user) {
+          await accountSetUser(data.session.user);
+          message(authMessage, "Your account is ready. Welcome to Saffron & Stone!", false);
+        } else {
+          message(authMessage, "Your account has been created. Check your email and confirm your address before signing in.", false);
+          setAuthMode("signin");
+        }
+      } else {
+        const { data, error } = await accountClient.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        await accountSetUser(data.user);
+        message(authMessage, "You are signed in. Let's get your order started.", false);
+      }
+    } catch (error) {
+      message(authMessage, error.message || "We could not complete sign-in. Please try again.", true);
+    } finally {
+      submit.disabled = false;
+      submit.textContent = accountMode === "signup" ? "Create account" : "Sign in";
+    }
+  });
+
+  document.getElementById("forgotPassword").addEventListener("click", async () => {
+    if (!accountClient) {
+      message(authMessage, "Connect Supabase in config.js before using password recovery.", true);
+      return;
+    }
+    const email = document.getElementById("authEmail").value.trim();
+    if (!email) {
+      message(authMessage, "Enter your email address first, then choose Forgot password.", true);
+      return;
+    }
+    try {
+      const { error } = await accountClient.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin + window.location.pathname
+      });
+      if (error) throw error;
+      message(authMessage, "Password reset instructions have been sent to your email.", false);
+    } catch (error) {
+      message(authMessage, error.message || "Password reset could not be sent.", true);
+    }
+  });
+
+  document.getElementById("profileForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!accountClient) return;
+    const button = event.submitter;
+    if (button) button.disabled = true;
+    try {
+      const { data, error } = await accountClient.auth.updateUser({
+        data: {
+          full_name: document.getElementById("profileName").value.trim(),
+          phone: document.getElementById("profilePhone").value.trim(),
+          address: document.getElementById("profileAddress").value.trim()
+        }
+      });
+      if (error) throw error;
+      await accountSetUser(data.user);
+      message(authMessage, "Your account details have been saved.", false);
+    } catch (error) {
+      message(authMessage, error.message || "Your details could not be saved.", true);
+    } finally {
+      if (button) button.disabled = false;
+    }
+  });
+
+  document.getElementById("signOutBtn").addEventListener("click", async () => {
+    if (!accountClient) return;
+    const { error } = await accountClient.auth.signOut();
+    if (error) message(authMessage, error.message, true);
+    else {
+      await accountSetUser(null);
+      setAuthMode("signin");
+      message(authMessage, "You have been signed out.", false);
+    }
+  });
+
+
+  document.getElementById("recoveryForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    const password = document.getElementById("recoveryPassword").value;
+    const confirmation = document.getElementById("recoveryPasswordConfirm").value;
+    if (password.length < 8) {
+      message(authMessage, "Use a password with at least 8 characters.", true);
+      return;
+    }
+    if (password !== confirmation) {
+      message(authMessage, "The passwords do not match.", true);
+      return;
+    }
+    const button = event.submitter;
+    if (button) button.disabled = true;
+    try {
+      const { error } = await accountClient.auth.updateUser({ password });
+      if (error) throw error;
+      accountRecoveryMode = false;
+      document.getElementById("recoveryForm").reset();
+      accountRender();
+      message(authMessage, "Your password has been updated. You can keep ordering.", false);
+    } catch (error) {
+      message(authMessage, error.message || "Your password could not be updated.", true);
+    } finally {
+      if (button) button.disabled = false;
+    }
+  });
+
+  document.getElementById("refreshOrders").addEventListener("click", accountLoadOrders);
+  document.getElementById("checkoutBtn").onclick = () => {
+    if (Object.keys(cart).length) {
+      back.classList.remove("open");
+      openCheckout();
+    }
+  };
+  document.getElementById("closeCheckout").addEventListener("click", closeCheckout);
+  checkoutModal.addEventListener("click", event => {
+    if (event.target === checkoutModal) closeCheckout();
+  });
+
+  document.querySelectorAll("[data-payment-method]").forEach(button => {
+    button.addEventListener("click", () => selectPaymentMethod(button.dataset.paymentMethod));
+  });
+
+  checkoutForm.onsubmit = async event => {
+    event.preventDefault();
+    if (!accountUser) {
+      closeCheckout();
+      accountOpen();
+      pendingCheckout = true;
+      message(authMessage, "Sign in to finish placing your order.", false);
+      return;
+    }
+    if (!Object.keys(cart).length) {
+      message(checkoutMessage, "Your bag is empty. Add a dish before checkout.", true);
+      return;
+    }
+    if (!apiUrl) {
+      message(checkoutMessage, "The restaurant order API is not configured yet.", true);
+      return;
+    }
+
+    const form = new FormData(checkoutForm);
+    const customer = {
+      name: String(form.get("name") || "").trim(),
+      phone: String(form.get("phone") || "").trim(),
+      address: String(form.get("address") || "").trim()
+    };
+    const items = Object.entries(cart).map(([id, quantity]) => ({
+      id: Number(id), quantity: Number(quantity)
+    })).filter(item => Number.isSafeInteger(item.id) && item.quantity > 0);
+    const paymentMethod = String(form.get("payment") || "online_ui");
+
+    placeOrderButton.disabled = true;
+    placeOrderButton.textContent = "Preparing your order…";
+    message(checkoutMessage, "Checking item availability and confirming the latest menu prices…", false);
+
+    try {
+      const { data: profile, error: profileError } = await accountClient.auth.updateUser({
+        data: { full_name: customer.name, phone: customer.phone, address: customer.address }
+      });
+      if (profileError) throw profileError;
+      accountUser = profile.user || accountUser;
+      updateAccountButton();
+
+      const result = await accountApiFetch({ customer, items, paymentMethod });
+      if (!result.success || !result.orderId) {
+        throw new Error("The restaurant could not save your order. Please try again.");
+      }
+
+      if (paymentMethod === "cod") {
+        finishOrder("Your order has been received. Pay in cash on delivery.");
+      } else {
+        finishOrder("Your order has been received. No online payment was collected.");
+      }
+    } catch (error) {
+      message(checkoutMessage, error.message || "Your order could not be placed. Please try again.", true);
+    } finally {
+      placeOrderButton.disabled = false;
+      placeOrderButton.textContent = "Place order";
+    }
+  };
+
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      if (accountModal.classList.contains("open")) accountClose();
+      if (checkoutModal.classList.contains("open")) closeCheckout();
+    }
+  });
+
+  window.SaffronStoneAccount = {
+    open: accountOpen,
+    refreshOrders: accountLoadOrders
+  };
+})();

@@ -23,8 +23,11 @@ The optional alcohol bar menu from the source list is not included. Dish photos 
 - Dish-aware food photography with multiple image choices matched by dish type
 - Full menu search and incremental show-more loading
 - **All / Veg / Non-veg / Check with kitchen** dietary filter. Items whose names do not establish their ingredients are kept out of the Veg and Non-veg filters until the kitchen confirms them.
-- Shopping bag with quantity controls, subtotal, delivery fee and free-delivery threshold
-- Demo checkout with UPI / QR and cash-on-delivery choices
+- Persistent customer accounts with email sign-up, sign-in, password reset and saved delivery details
+- Shopping bag with quantity controls, server-calculated totals, delivery fee and free-delivery threshold
+- Authenticated checkout with cash on delivery and a visual-only online-payment selector
+- Explicit unpaid status for online-payment UI selections; no payment gateway or money collection
+- Customer order history with payment and fulfilment status
 - Olive, a multi-turn AI assistant for food details and recommendations
 - Responsive light theme with hover states and animated section reveals
 - Vanilla HTML, CSS and JavaScript for the frontend
@@ -51,28 +54,61 @@ The API uses gemini-3.5-flash-lite by default. You can override it with the Verc
 
 Olive can explain common food styles and suggest listed menu items. Exact recipes, allergens, cross-contamination and kitchen availability are not stored in this sample catalogue, so the bot is instructed not to guess.
 
-## Payments and ordering: demo status
+## Customer accounts, ordering and payment UI
 
-UPI / QR and cash-on-delivery are checkout choices in this prototype. The site does not create a real restaurant order, generate a payment QR, launch a UPI intent, collect money or send notifications. Live payments need a verified merchant UPI ID or payment gateway plus server-side payment verification. Real order fulfilment needs a database, order API and restaurant/admin dashboard.
+The customer account and order flow uses Supabase Auth, Supabase Postgres and a Vercel serverless order API. The checkout includes a visual payment-method selector for online payment and cash on delivery.
 
-**Sample prices:** the master menu attachment contained dish names and categories, not confirmed restaurant prices. Newly generated catalogue prices are illustrative placeholders and must be reviewed before accepting real orders.
+**Online payments are display-only.** The site does not connect to a payment gateway, open a payment window, generate a UPI QR code, charge a card or collect money. Orders using the online-payment UI are saved with an unpaid status so the restaurant can arrange payment separately. Cash-on-delivery preferences are saved as COD orders.
+
+### One-time setup
+
+1. Create a Supabase project. In **SQL Editor**, run `supabase/schema.sql` from this repository.
+2. In the Supabase dashboard, open **Authentication → URL Configuration**. Add the published website URL to the allowed redirect URLs. Enable email confirmation and configure the confirmation email sender before accepting customer registrations.
+3. Edit `config.js` with your Supabase Project URL and the public anon/publishable key. These two values are intended for browser use. Do not put the service-role key in this file.
+4. In the Supabase dashboard, confirm the restaurant's real menu prices. The current catalogue prices were generated as project placeholders and are not approved business prices.
+5. Sync the approved visible menu into the `menu_items` table. With Node.js installed, set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in your terminal and run:
+
+       node scripts/sync-menu-to-supabase.mjs
+
+6. In **Vercel → Project → Settings → Environment Variables**, add the values from `.env.example`. Keep the Supabase service-role key server-side. Set `APP_ORIGINS` to the exact website origin, for example `https://tanshi2003.github.io`.
+7. Deploy the branch to Vercel so `/api/orders` is live. Update `orderApiUrl` in `config.js` if the production API has a different domain.
+8. Test sign-up, email confirmation, sign-in, password reset, profile updates, order placement, COD selection and the online-payment UI-only selection.
+9. Only after checking the menu, prices, delivery rules, address, operating hours and fulfilment process, set `MENU_PRICES_VERIFIED=true` and `ORDERS_ENABLED=true` in Vercel and redeploy.
+
+### What the backend enforces
+
+- Every order request requires a valid Supabase customer session.
+- The order API reads prices from the Supabase `menu_items` table. It never trusts prices or totals sent by the browser.
+- Database function `create_customer_order` creates the order and its line items in one database transaction.
+- Customers can retrieve only their own order history. Database Row Level Security is enabled on customer order tables.
+- Online-payment UI selections are stored as `unpaid`; the backend has no payment gateway integration and has no endpoint that can mark those orders paid.
+- `ORDERS_ENABLED` and `MENU_PRICES_VERIFIED` are deliberately false in `.env.example`. Order placement remains blocked until the business has reviewed its menu and fulfilment details.
+
+**Important business setup:** the current dish names, prices, restaurant identity, address, operating hours and delivery policy are project content, not verified details for a real operating restaurant. Replace or verify them before accepting customer orders. No online transaction is performed by this website.
 
 ## Deployment
 
-GitHub Pages can publish the static frontend. The api/chat.js serverless function and Gemini integration run on Vercel; a static GitHub Pages host cannot execute that API route. The configured Vercel chat endpoint is therefore used by the GitHub Pages frontend.
+GitHub Pages can publish the static frontend. The api/chat.mjs and api/orders.mjs serverless functions run on Vercel; a static GitHub Pages host cannot execute API routes. The frontend calls the configured Vercel endpoints.
 
 ## Files
 
     .
     ├── index.html
     ├── menu-data.js
+    ├── config.js
+    ├── account-checkout.js
     ├── README.md
-    └── api/
-        └── chat.js
+    ├── api/
+    │   ├── chat.mjs
+    │   └── orders.mjs
+    ├── supabase/
+    │   └── schema.sql
+    └── scripts/
+        └── sync-menu-to-supabase.mjs
 
 ## Before going live
 
-Replace the sample restaurant identity, address, hours, menu prices and food photography with approved business details. Verify every dietary label and allergen detail with the kitchen. Items marked Check with kitchen are intentionally not included in either Veg or Non-veg results until confirmed. Configure a real payment provider and order-management backend before accepting customer orders.
+Confirm the restaurant identity, address, contact details, hours, menu prices, delivery policy and food photography before launch. Verify dietary labels and allergen details with the kitchen. Items marked Check with kitchen are intentionally excluded from Veg and Non-veg filters until confirmed. Keep live ordering disabled until the business has verified all details and tested the complete payment and fulfilment flow.
 ## Generate one unique photo for every menu entry
 
 The repository includes a resumable GitHub Actions image generator. It creates one separate, dish-specific image file for each menu entry (including add-ons), checks image file hashes so identical files are not reused, updates the menu data with the local image path, and commits completed assets directly to `main`.
@@ -124,7 +160,7 @@ Dishes marked `no-match` are hidden from the customer-facing category picker, me
 
 ## Olive AI food guide troubleshooting
 
-Olive uses the Vercel serverless endpoint `api/chat.js` and Google Gemini. The Gemini API key must be configured only as the Vercel environment variable `GEMINI_API_KEY` for the Production environment. Do not add the key to this repository or any browser JavaScript. The default model is `gemini-3.5-flash-lite`; an optional `GEMINI_MODEL` variable can override it. Remove that override if an unavailable model was configured.
+Olive uses the Vercel serverless endpoint `api/chat.mjs` and Google Gemini. The Gemini API key must be configured only as the Vercel environment variable `GEMINI_API_KEY` for the Production environment. Do not add the key to this repository or any browser JavaScript. The default model is `gemini-3.5-flash-lite`; an optional `GEMINI_MODEL` variable can override it. Remove that override if an unavailable model was configured.
 
 The endpoint supports `GET /api/chat` as a safe health check. It returns whether the server is deployed and whether the Gemini key is configured, without returning the key. Open `https://restaurant-website.vercel.app/api/chat` in a browser to check it. Expected healthy response has `configured: true`. A `configured: false` result means the Vercel key still needs to be added and the project redeployed.
 
@@ -149,7 +185,7 @@ Olive now uses Gemini function calling and retrieval over the full customer-visi
 
 Website tools: add multiple dishes with quantities, set quantities, remove items, show the bag and open checkout. Olive can also display clickable dish suggestions. The customer bag persists in local storage on that browser. Dish requests with spelling mistakes are matched to canonical menu names; ambiguous requests should trigger a clarification rather than an automatic substitution.
 
-**Integration limits:** this repository still has no persistent order database, admin dashboard, staff inbox, live booking service, WhatsApp channel or payment gateway. The checkout is still a preview and does not submit a real restaurant order or collect money. Booking and human-support requests are identified and clearly marked as not submitted/confirmed until those integrations are configured.
+**Integration limits:** table booking, WhatsApp ordering, live staff handoff and online payment transactions are not connected. Customer accounts and order placement are implemented in this branch, but remain disabled until Supabase, approved menu pricing and the restaurant's fulfilment process are configured. The payment-method selector is visual only.
 
 ## Current image audit (2026-12-14)
 

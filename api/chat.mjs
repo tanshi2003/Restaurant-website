@@ -97,7 +97,7 @@ function fallbackReply(actions,cart){
  if(actions.some(x=>x.type==="set_cart_quantity"))return"Your bag quantities are updated.";
  if(actions.some(x=>x.type==="remove_from_cart"))return"Done, I've removed that from your bag.";
  if(actions.some(x=>x.type==="show_cart"))return cart.length?"Here's your bag: "+cart.map(x=>x.quantity+" × "+x.name).join(", ")+".":"Your bag is empty. Tell me what you'd like and I'll add it.";
- if(actions.some(x=>x.type==="open_checkout"))return"I've opened the checkout form. This preview does not submit a real order yet.";
+ if(actions.some(x=>x.type==="open_checkout"))return "I've opened checkout. Sign in to place your order and choose your payment method.";
  if(actions.some(x=>x.type==="handoff"))return"This needs the restaurant team. Live staff messaging and table booking aren't connected, so I haven't sent or confirmed a request.";
  return"I can find dishes, explain the menu and manage your bag. What would you like?";
 }
@@ -108,7 +108,7 @@ export default{
   if(request.method==="OPTIONS")return new Response(null,{status:204,headers:cors||{}});
   if(request.method==="GET"){
    const configured=Boolean(String(process.env.GEMINI_API_KEY||"").trim());
-   return json({service:"Olive AI ordering assistant",status:configured?"online":"needs_configuration",configured,provider:"Google Gemini",model:modelName(),tools:["add_items_to_cart","set_cart_quantity","remove_cart_items","show_cart","open_checkout","request_table_booking","request_staff_handoff"],persistentOrderDatabase:false,staffHandoffConfigured:Boolean(process.env.SUPPORT_WEBHOOK_URL),bookingProviderConfigured:Boolean(process.env.BOOKING_WEBHOOK_URL)},200,cors||{});
+   return json({service:"Olive AI ordering assistant",status:configured?"online":"needs_configuration",configured,provider:"Google Gemini",model:modelName(),tools:["add_items_to_cart","set_cart_quantity","remove_cart_items","show_cart","open_checkout","request_table_booking","request_staff_handoff"],orderServiceConfigured:Boolean(process.env.SUPABASE_URL&&process.env.SUPABASE_ANON_KEY&&process.env.SUPABASE_SERVICE_ROLE_KEY),paymentGatewayConfigured:Boolean(process.env.RAZORPAY_KEY_ID&&process.env.RAZORPAY_KEY_SECRET),staffHandoffConfigured:Boolean(process.env.SUPPORT_WEBHOOK_URL),bookingProviderConfigured:Boolean(process.env.BOOKING_WEBHOOK_URL)},200,cors||{});
   }
   if(request.method!=="POST")return json({code:"METHOD_NOT_ALLOWED",error:"Use POST to send Olive a message."},405,cors||{});
   const apiKey=String(process.env.GEMINI_API_KEY||"").trim();

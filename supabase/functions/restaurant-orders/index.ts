@@ -114,10 +114,10 @@ Deno.serve(async (request: Request) => {
       return json({ error: "Online payment transactions are not enabled on this website." }, 410, cors);
     }
 
-    if (Deno.env.get("ORDERS_ENABLED") !== "true" || Deno.env.get("MENU_PRICES_VERIFIED") !== "true") {
-      return json({
-        error: "Order placement is not enabled yet. The restaurant must verify menu prices and fulfilment details first."
-      }, 503, cors);
+    // This mobile ordering release accepts Cash on Delivery only.
+    // Online methods remain unavailable until a payment provider is integrated.
+    if (body.paymentMethod !== "cod") {
+      return json({ error: "Online payments are coming soon. Choose Cash on Delivery to place this order." }, 410, cors);
     }
 
     const rawCustomer = body.customer && typeof body.customer === "object" ? body.customer : {};
@@ -146,7 +146,7 @@ Deno.serve(async (request: Request) => {
       return json({ error: "Your bag is empty or contains an invalid item. Refresh it and try again." }, 400, cors);
     }
 
-    const paymentMethod = body.paymentMethod === "cod" ? "cod" : "online_ui";
+    const paymentMethod = "cod";
     const { data, error } = await supabase.rpc("create_customer_order", {
       p_user_id: userId,
       p_customer_name: customer.name,

@@ -8,7 +8,11 @@ Project URL: `https://btlhqtqmonwtnjjyfcce.supabase.co`
 
 Function endpoint: `https://btlhqtqmonwtnjjyfcce.supabase.co/functions/v1/restaurant-orders`
 
-## Olive AI and menu recommendations\n\nFunctions: `olive-chat` and `menu-recommendations`. Endpoints: `/functions/v1/olive-chat` and `/functions/v1/menu-recommendations`. Store `GEMINI_API_KEY` and optional `GEMINI_MODEL` in Supabase Edge Function secrets. The recommendation function has deterministic menu-based fallbacks when Gemini is not configured or unavailable.\n\n## Customer authentication
+## Olive AI and menu recommendations
+
+Functions: `olive-chat` and `menu-recommendations`. Endpoints: `/functions/v1/olive-chat` and `/functions/v1/menu-recommendations`. Store `GEMINI_API_KEY` and optional `GEMINI_MODEL` in Supabase Edge Function secrets. The recommendation function has deterministic menu-based fallbacks when Gemini is not configured or unavailable.
+
+## Customer authentication
 
 In Supabase Authentication → URL Configuration:
 

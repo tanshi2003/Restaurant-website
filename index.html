@@ -457,6 +457,7 @@ function updateCart(){
  document.getElementById("grandTotal").textContent=rupee(subtotal);
  document.getElementById("cartItems").innerHTML=rows.length?rows.map(({dish,id,quantity})=>'<div class="cartrow"><div><b>'+escapeHtml(dish.name)+'</b><small>'+rupee(dish.price)+' each</small></div><div class="qty"><button data-dec="'+id+'">−</button><b>'+quantity+'</b><button data-inc="'+id+'">+</button></div></div>').join(""):'<div class="empty">Your bag is waiting for something lovely. Add a dish to get started.</div>';
  document.getElementById("checkoutBtn").disabled=!count;document.getElementById("checkoutBtn").style.opacity=count?1:.5;
+ refreshOliveSuggestionCards();
 }
 function toast(msg){let t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2300)}
 document.addEventListener("click",e=>{
@@ -548,7 +549,7 @@ function renderOliveSuggestions(items){
  for(const item of list){
   const dish=getDishById(item.id);if(!dish)continue;
   oliveShownDishIds.add(Number(dish.id));shownNames.push(dish.name);
-  const row=document.createElement("article");row.className="chat-suggestion";
+  const row=document.createElement("article");row.className="chat-suggestion";row.dataset.dishId=String(dish.id);
   const image=document.createElement("img");image.src=dish.img;image.alt=dish.name;image.loading="lazy";
   image.onerror=()=>{image.onerror=null;image.src="assets/dishes/image-pending.svg"};
   const info=document.createElement("div");info.className="chat-suggestion-copy";
@@ -562,6 +563,11 @@ function renderOliveSuggestions(items){
  if(!wrap.childElementCount)return[];
  msgs.appendChild(wrap);msgs.scrollTop=msgs.scrollHeight;
  return shownNames;
+}
+function refreshOliveSuggestionCards(){
+ document.querySelectorAll(".chat-suggestion[data-dish-id]").forEach(card=>{
+  const dish=getDishById(card.dataset.dishId);if(dish)updateOliveSuggestionControls(card,dish);
+ });
 }
 function friendlyOliveError(status,data,error){
  const code=data&&data.code;

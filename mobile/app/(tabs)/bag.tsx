@@ -8,7 +8,7 @@ import { menuItems } from "@/data/menu";
 import { useCartStore } from "@/store/cart";
 import { formatPrice, imageUrl } from "@/utils/format";
 import { DishCard } from "@/components/DishCard";
-import { fallbackPairings, type Pairing } from "@/lib/recommendations";
+import { fallbackPairings, type Pairing, type TasteGroup } from "@/lib/recommendations";
 
 export default function BagScreen() {
   const items = useCartStore((state) => state.items);
@@ -21,9 +21,10 @@ export default function BagScreen() {
   const subtotal = rows.reduce((sum, row) => sum + (row.dish?.price || 0) * row.quantity, 0);
   const cartDishes = useMemo(() => rows.map((row) => row.dish).filter((dish): dish is NonNullable<typeof dish> => Boolean(dish)), [items]);
   const [recommendations, setRecommendations] = useState<Pairing[]>([]);
+  const [selectedTaste, setSelectedTaste] = useState<TasteGroup | null>(null);
   useEffect(() => {
     let active = true;
-    const fallback = fallbackPairings(menuItems, cartDishes);
+    const fallback = fallbackPairings(menuItems, cartDishes, selectedTaste);
     setRecommendations(fallback);
     if (!cartDishes.length) return () => { active = false; };
     fetch("https://btlhqtqmonwtnjjyfcce.supabase.co/functions/v1/menu-recommendations", {
@@ -31,6 +32,7 @@ export default function BagScreen() {
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({
         menu: menuItems.map((dish) => ({ ...dish, available: true, imageStatus: "ready" })),
+        taste: selectedTaste,
         cart: cartDishes.map((dish) => ({ id: dish.id, name: dish.name, diet: dish.diet, category: dish.category, section: dish.section, subcategory: dish.subcategory, cuisine: dish.cuisine, keywords: dish.keywords, description: dish.description }))
       })
     }).then((response) => response.ok ? response.json() : Promise.reject(new Error("recommendations unavailable")))
@@ -41,7 +43,7 @@ export default function BagScreen() {
         })).filter((entry: Pairing) => menuItems.some((dish) => dish.id === entry.id) && !items[entry.id]));
       }).catch(() => { /* Keep deterministic local pairings. */ });
     return () => { active = false; };
-  }, [items, cartDishes]);
+  }, [items, cartDishes, selectedTaste]);
   const recommendationDishes = recommendations
     .map((entry) => ({ ...entry, dish: menuItems.find((dish) => dish.id === entry.id) }))
     .filter((entry) => entry.dish && !items[entry.id]);
@@ -80,6 +82,13 @@ export default function BagScreen() {
               <Text style={styles.recommendationEyebrow}>A LITTLE SOMETHING EXTRA</Text>
               <Text style={styles.recommendationTitle}>Still hungry? These go perfectly with your order!</Text>
               <Text style={styles.recommendationSubtitle}>Complete Your Meal, with thoughtful pairings from the menu.</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tasteList}>
+                {(["Spicy & Filling", "Light & Refreshing", "Sweet Cravings", "Comfort Food", "Quick Bites"] as TasteGroup[]).map((taste) => (
+                  <Pressable key={taste} onPress={() => setSelectedTaste((current) => current === taste ? null : taste)} style={[styles.tasteChip, selectedTaste === taste && styles.tasteChipActive]}>
+                    <Text style={[styles.tasteText, selectedTaste === taste && styles.tasteTextActive]}>{taste}</Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.recommendationList}>
                 {recommendationDishes.map(({ dish, reason }) => dish ? (
                   <View key={dish.id} style={styles.recommendationCard}>
@@ -144,6 +153,11 @@ const styles = StyleSheet.create({
   recommendationEyebrow: { color: theme.colors.orange, fontSize: 9, fontWeight: "900", letterSpacing: 1.5 },
   recommendationTitle: { color: theme.colors.ink, fontFamily: "serif", fontSize: 23, fontWeight: "700", marginTop: 4 },
   recommendationSubtitle: { color: theme.colors.muted, fontSize: 11, marginTop: 4, marginBottom: 12 },
+  tasteList: { gap: 7, paddingBottom: 11 },
+  tasteChip: { borderWidth: 1, borderColor: theme.colors.line, backgroundColor: theme.colors.white, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 8 },
+  tasteChipActive: { backgroundColor: theme.colors.green, borderColor: theme.colors.green },
+  tasteText: { color: theme.colors.ink, fontSize: 10, fontWeight: "700" },
+  tasteTextActive: { color: "#FFFFFF" },
   recommendationList: { gap: 10, paddingRight: 4 },
   recommendationCard: { width: 205 },
   pairingReason: { color: theme.colors.muted, fontSize: 10, lineHeight: 15, paddingHorizontal: 3, paddingTop: 5 },

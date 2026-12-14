@@ -219,7 +219,7 @@ export default function OliveScreen() {
   return (
     <KeyboardAvoidingView
       style={styles.screen}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
       keyboardVerticalOffset={Platform.OS === "ios" ? 8 : 0}
     >
       <Stack.Screen options={{
@@ -266,7 +266,7 @@ export default function OliveScreen() {
         <TextInput
           value={input}
           onChangeText={setInput}
-          placeholder="Message Olive..."
+          placeholder="Type a message..."
           placeholderTextColor={theme.colors.muted}
           selectionColor={theme.colors.green}
           style={styles.input}

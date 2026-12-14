@@ -274,7 +274,7 @@ async function sendChat(text){
   const data=await response.json().catch(()=>({error:"Olive returned an unreadable response."}));
   if(!response.ok){const error=new Error(data.error||"Olive returned HTTP "+response.status);error.status=response.status;error.payload=data;throw error;}
   const reply=String(data.reply||"I couldn’t put together an answer just yet. Try asking about a dish or cuisine.").slice(0,1800);
-  typing.remove();applyOliveActions(data.actions||[]);bubble(reply,"assistant");renderOliveSuggestions(data.suggestions||[]);
+  typing.remove();applyOliveActions(data.actions||[]);bubble(reply,"assistant");if(!(data.actions||[]).length)renderOliveSuggestions(data.suggestions||[]);
   chatHistory.push({role:"user",text:message},{role:"model",text:reply});saveOliveSession();
   setChatStatus("AI food guide · online","online");chatHealthChecked=true;
  }catch(error){

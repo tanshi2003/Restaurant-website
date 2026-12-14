@@ -28,14 +28,14 @@ function retrieve(message,catalog,history){
  const groups=[];for(const mention of splitMentions(message)){const matches=rankCandidates(mention,catalog);if(matches.length)groups.push({mention,matches:matches.slice(0,6)})}
  const chosen=new Map();for(const g of groups)for(const d of g.matches){const old=chosen.get(d.id);if(!old||d.matchScore>old.matchScore)chosen.set(d.id,d)}
  const recentAssistant=(history||[]).filter(x=>x.role==="model").slice(-3).map(x=>normalise(x.parts?.[0]?.text||"")).join(" ");
- const followup=/\\b(add|put|include|order|get|those|them|that|same|both|one|two)\\b/i.test(normalise(message));
- if(followup&&recentAssistant){for(const d of catalog){const n=normalise(d.name);if(n.length>3&&recentAssistant.includes(n)&&!chosen.has(d.id))chosen.set(d.id,{...d,matchScore:.97})}}
+ const followup=/\b(add|put|include|order|get|those|them|that|same|both|one|two)\b/i.test(normalise(message));
+ if(followup&&recentAssistant){const prior=[];for(const d of catalog){const n=normalise(d.name);if(n.length>3&&recentAssistant.includes(n)){prior.push({...d,matchScore:1});if(!chosen.has(d.id))chosen.set(d.id,{...d,matchScore:1})}}for(const d of prior)groups.push({mention:"previously discussed "+d.name,matches:[d]})}
  const filters=filtersFor(message);
  const filtered=catalog.filter(d=>{if(filters.diet&&d.diet!==filters.diet)return false;if(filters.maxPrice!==null&&Number(d.price)>filters.maxPrice)return false;if(filters.category&&!normalise(d.cat+" "+d.cuisine+" "+d.section).includes(filters.category))return false;if(filters.spicy&&!/spicy|chilli|chili|hot|schezwan|peri peri/i.test(d.name+" "+d.desc+" "+d.keywords))return false;return true}).sort((a,b)=>Number(a.price)-Number(b.price)).slice(0,24);
  for(const d of filtered)if(!chosen.has(d.id))chosen.set(d.id,{...d,matchScore:.51});
  if(!chosen.size)for(const d of catalog.slice(0,18))chosen.set(d.id,{...d,matchScore:.4});
  const items=[...chosen.values()].slice(0,36).map(d=>({id:d.id,name:d.name,category:d.cat,section:d.section,subcategory:d.subcategory,price:d.price,diet:d.diet,description:d.desc||"",available:d.available!==false,matchScore:d.matchScore}));
- return{items,groups:groups.map(g=>({mention:g.mention,matches:g.matches.map(d=>({id:d.id,name:d.name,price:d.price,diet:d.diet,score:d.matchScore}))}))};
+ const hasRelevantContext=groups.length>0||Boolean(filters.diet||filters.maxPrice!==null||filters.category||filters.spicy);return{items,groups:groups.map(g=>({mention:g.mention,matches:g.matches.map(d=>({id:d.id,name:d.name,price:d.price,diet:d.diet,score:d.matchScore}))})),hasRelevantContext};
 }
 function cleanCatalog(raw){if(!Array.isArray(raw))return[];return raw.slice(0,MAX_CATALOG).map(d=>({id:Number(d?.id),name:String(d?.name||"").slice(0,100),cat:String(d?.cat||d?.category||"").slice(0,50),cuisine:String(d?.cuisine||"").slice(0,50),section:String(d?.section||"").slice(0,70),subcategory:String(d?.subcategory||"").slice(0,60),price:Number.isFinite(Number(d?.price))?Number(d.price):null,diet:["veg","nonveg","unknown"].includes(d?.diet)?d.diet:"unknown",desc:String(d?.desc||d?.description||"").slice(0,180),keywords:String(d?.keywords||"").slice(0,180),aliases:String(d?.aliases||"").slice(0,120),available:d?.available!==false&&d?.imageStatus!=="no-match",imageStatus:String(d?.imageStatus||"ready")})).filter(d=>Number.isInteger(d.id)&&d.name&&d.available&&d.imageStatus==="ready")}
 function cleanHistory(raw){if(!Array.isArray(raw))return[];const out=[];let prev=null;for(const x of raw.slice(-MAX_HISTORY)){if(!x||!["user","model"].includes(x.role)||typeof x.text!=="string")continue;const text=x.text.trim().slice(0,MAX_MESSAGE);if(!text||x.role===prev)continue;out.push({role:x.role,parts:[{text}]});prev=x.role}while(out.length&&out[0].role==="model")out.shift();return out}
@@ -49,11 +49,21 @@ const TOOLS=[
  {name:"request_table_booking",description:"Use for table booking requests. The current site has no live booking provider; do not say booking is sent or confirmed.",parameters:{type:"OBJECT",properties:{date:{type:"STRING"},time:{type:"STRING"},party_size:{type:"INTEGER"},customer_name:{type:"STRING"},phone:{type:"STRING"},notes:{type:"STRING"}},required:["date","time","party_size"]}},
  {name:"request_staff_handoff",description:"Escalate complaints, refunds, allergies, food safety, accessibility or explicit requests for a human. Do not claim staff were notified.",parameters:{type:"OBJECT",properties:{reason:{type:"STRING"},summary:{type:"STRING"}},required:["reason","summary"]}}
 ];
+function isUnambiguousCandidate(id,retrieval){
+ const groups=(retrieval.groups||[]).filter(g=>g.matches.some(m=>Number(m.id)===Number(id)));
+ if(!groups.length)return false;
+ return groups.some(g=>{
+  const ranked=[...g.matches].sort((a,b)=>Number(b.score)-Number(a.score));
+  if(!ranked.length||Number(ranked[0].id)!==Number(id))return false;
+  if(ranked.length===1)return Number(ranked[0].score)>=.65;
+  return Number(ranked[0].score)>=.68&&(Number(ranked[0].score)-Number(ranked[1].score))>=.08;
+ });
+}
 function validateCalls(parts,catalog,retrieval,cart){
  const menu=new Map(catalog.map(d=>[d.id,d])),bag=new Map(cart.map(d=>[d.id,d])),candidate=new Map(retrieval.items.map(d=>[d.id,d]));
  const actions=[];
  for(const p of parts||[]){const call=p?.functionCall;if(!call?.name)continue;const a=call.args||{};
-  if(call.name==="add_items_to_cart"){const items=[];for(const x of Array.isArray(a.items)?a.items.slice(0,12):[]){const id=Number(x?.dish_id),d=menu.get(id),match=candidate.get(id),quantity=Math.max(1,Math.min(20,Math.floor(Number(x?.quantity)||1)));if(d&&match&&d.available&&d.imageStatus==="ready")items.push({id,name:d.name,quantity,price:d.price})}if(items.length)actions.push({type:"add_to_cart",items})}
+  if(call.name==="add_items_to_cart"){const items=[];for(const x of Array.isArray(a.items)?a.items.slice(0,12):[]){const id=Number(x?.dish_id),d=menu.get(id),match=candidate.get(id),quantity=Math.max(1,Math.min(20,Math.floor(Number(x?.quantity)||1)));if(d&&match&&d.available&&d.imageStatus==="ready"&&isUnambiguousCandidate(id,retrieval))items.push({id,name:d.name,quantity,price:d.price})}if(items.length)actions.push({type:"add_to_cart",items})}
   else if(call.name==="set_cart_quantity"){const items=[];for(const x of Array.isArray(a.items)?a.items.slice(0,12):[]){const id=Number(x?.dish_id),quantity=Math.max(0,Math.min(30,Math.floor(Number(x?.quantity)||0)));if(bag.has(id))items.push({id,name:bag.get(id).name,quantity})}if(items.length)actions.push({type:"set_cart_quantity",items})}
   else if(call.name==="remove_cart_items"){const ids=(Array.isArray(a.dish_ids)?a.dish_ids:[]).map(Number).filter(id=>bag.has(id)).slice(0,12);if(ids.length)actions.push({type:"remove_from_cart",dishIds:ids})}
   else if(call.name==="show_cart")actions.push({type:"show_cart"});
@@ -133,7 +143,7 @@ export default{
    const actions=validateCalls(parts,catalog,retrieval,cart);
    const textReply=parts.filter(p=>typeof p.text==="string").map(p=>p.text).join("").trim();
    const reply=(rawCalls.length?(actions.length?fallbackReply(actions,cart):"I couldn't safely match that request to an available dish or a current bag item. Tell me the dish name, or choose one of the suggestions below."):textReply||fallbackReply(actions,cart)).slice(0,1800);
-   return json({reply,actions,suggestions:retrieval.items.slice(0,6).map(d=>({id:d.id,name:d.name,price:d.price,diet:d.diet,category:d.category||d.cat,matchScore:d.matchScore})),model,turn:{toolCalls:rawCalls.length,matchedMenuItems:retrieval.items.length}},200,cors||{});
+   return json({reply,actions,suggestions:retrieval.hasRelevantContext?retrieval.items.slice(0,6).map(d=>({id:d.id,name:d.name,price:d.price,diet:d.diet,category:d.category||d.cat,matchScore:d.matchScore})):[],model,turn:{toolCalls:rawCalls.length,matchedMenuItems:retrieval.items.length}},200,cors||{});
   }catch(error){
    if(error?.name==="AbortError")return json({code:"GEMINI_TIMEOUT",error:"Olive took too long to answer. Please try again."},504,cors||{});
    console.error("Olive API error:",error?.message||error);return json({code:"OLIVE_SERVER_ERROR",error:"Olive hit a server error. Please try again."},500,cors||{});

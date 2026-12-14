@@ -1,0 +1,8 @@
+# Local environment secrets
+.env
+.env.*
+!.env.example
+
+# Node and Vercel local artifacts
+node_modules/
+.vercel/

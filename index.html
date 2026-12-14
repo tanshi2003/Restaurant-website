@@ -112,6 +112,17 @@
 .account-btn:focus-visible,.auth-link:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
 @media(max-width:550px){.account-btn{display:inline-flex;padding:9px 12px;font-size:11px}.navright{gap:7px}.accountbox{padding:21px}.auth-actions{align-items:stretch}.auth-actions .primary{flex:1}}
 
+
+.payment-choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.payment-choice{min-width:0;display:flex;align-items:center;gap:10px;text-align:left;padding:13px;border:1px solid var(--line);border-radius:12px;background:#fffefa;color:var(--ink);transition:border-color .15s,background .15s}
+.payment-choice.active{border-color:var(--green);background:var(--green2)}
+.payment-choice-icon{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:10px;background:#f0eee5;color:var(--green);font-size:19px;font-weight:700}
+.payment-choice-copy{min-width:0;display:flex;flex-direction:column;gap:4px}
+.payment-choice-copy strong{font-size:11px}
+.payment-choice-copy small{font-size:9px;color:var(--muted);line-height:1.4}
+.payment-choice-tag{margin-left:auto;align-self:flex-start;font-size:8px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#94512d;background:#f9eee5;border-radius:999px;padding:5px 7px}
+@media(max-width:480px){.payment-choices{grid-template-columns:1fr}.payment-choice{padding:11px}}
+
 </style>
 </head>
 <body>
@@ -222,8 +233,22 @@
         <div class="field"><label for="checkoutName">Full name</label><input id="checkoutName" name="name" required autocomplete="name" placeholder="Your name"></div>
         <div class="field"><label for="checkoutPhone">Phone number</label><input id="checkoutPhone" name="phone" required type="tel" pattern="[0-9+() -]{8,18}" autocomplete="tel" placeholder="+91"></div>
         <div class="field full"><label for="checkoutAddress">Delivery address</label><textarea id="checkoutAddress" name="address" required minlength="10" rows="2" autocomplete="street-address" placeholder="House, street, area, landmark"></textarea></div>
-        <div class="field full"><label for="paymentMethod">Payment method</label><select name="payment" id="paymentMethod"><option value="razorpay">Pay online · UPI, cards, net banking</option><option value="cod">Cash on delivery</option></select></div>
-        <div class="field full"><div id="paymentNote" class="checkout-hint">Secure online payment is handled by Razorpay. Your payment is confirmed by the restaurant server before an order is marked as paid.</div></div>
+        <div class="field full">
+          <label>Choose a payment preference</label>
+          <div class="payment-choices" role="group" aria-label="Payment preference">
+            <button class="payment-choice active" type="button" data-payment-method="online_ui" aria-pressed="true">
+              <span class="payment-choice-icon">↗</span>
+              <span class="payment-choice-copy"><strong>Online payment</strong><small>UPI · Cards · Net banking</small></span>
+              <span class="payment-choice-tag">UI only</span>
+            </button>
+            <button class="payment-choice" type="button" data-payment-method="cod" aria-pressed="false">
+              <span class="payment-choice-icon">₹</span>
+              <span class="payment-choice-copy"><strong>Cash on delivery</strong><small>Pay when your order arrives</small></span>
+            </button>
+          </div>
+          <input type="hidden" name="payment" id="paymentMethod" value="online_ui">
+        </div>
+        <div class="field full"><div id="paymentNote" class="checkout-hint">Payment options are shown for the checkout experience. Online transactions are not enabled, and no money is collected on this website. The restaurant will contact you to arrange payment.</div></div>
       </div>
       <p id="checkoutMessage" class="checkout-hint" role="status" aria-live="polite"></p>
       <button class="primary checkout" id="placeOrderBtn" type="submit">Place order securely</button>
@@ -232,7 +257,7 @@
   </div>
 </div>
 <button class="chatfab" id="chatFab">✳ Ask our food guide</button><section class="chatbox" id="chatBox"><div class="chathead"><div><strong>Meet Olive 🌿</strong><small id="chatStatus">Connecting to Olive…</small></div><button id="closeChat" class="iconbtn" style="background:#ffffff25;color:white">✕</button></div><div class="chatmessages" id="chatMessages"><div class="bubble">Hey, I’m Olive 🌿 I can find dishes even when the spelling is a little wild, explain the menu, add items to your bag and update quantities. Tell me what you’d like!</div></div><div class="quick"><button data-q="Add 1 Butter Chicken">Add Butter Chicken 🍛</button><button data-q="Show vegetarian dishes under ₹300">Veg under ₹300 🥬</button><button data-q="Show my bag">My bag 🛍️</button><button data-q="I want something spicy and filling">Spicy & filling 🌶️</button></div><div class="chat-footnote">Olive can help you choose dishes and manage your bag. Sign in at checkout to place an order.</div><form class="chatinput" id="chatForm"><input id="chatInput" placeholder="Tell me what you fancy…" autocomplete="off"><button aria-label="Send">↑</button></form></section><div class="toast" id="toast"></div>
-<script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://checkout.razorpay.com/v1/checkout.js"></script><script src="menu-data.js"></script>
+<script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="menu-data.js"></script>
 <script>
 const CHAT_API_URL = window.RESTAURANT_CHAT_ENDPOINT ||
   "https://restaurant-website-psi-umber.vercel.app/api/chat";

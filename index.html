@@ -410,9 +410,10 @@ function cartTasteMarkup(taste){
 function fallbackCartPairings(rows,taste=""){
  const inCart=new Set(rows.map(x=>Number(x.id))),cartText=rows.map(x=>[x.dish.name,x.dish.cat,x.dish.section,x.dish.subcategory,x.dish.cuisine,x.dish.keywords].join(" ")).join(" ").toLowerCase();
  const vegOnly=rows.length>0&&rows.every(x=>x.dish.diet==="veg");
- const tasteRules={"Spicy & Filling":/spicy|chilli|chili|schezwan|peri peri|tandoori|tikka|kebab|noodle|biryani|curry|paneer|dal|thali|rice/,"Light & Refreshing":/juice|lemon|lime|salad|soup|lassi|buttermilk|mojito|watermelon|mint/,"Sweet Cravings":/cake|brownie|ice cream|pastry|dessert|gulab|kulfi|waffle|sweet/,"Comfort Food":/rice|biryani|pasta|noodle|soup|thali|curry|dal|paneer|pizza/,"Quick Bites":/sandwich|fries|nachos|burger|snack|wrap|roll|starter/};
+ const tasteRules={"Spicy & Filling":/spicy|chilli|chili|schezwan|peri peri|tandoori|tikka|kebab|noodle|biryani|curry|paneer|dal|thali|rice|manchurian|momo/,"Light & Refreshing":/juice|lemon|lime|salad|soup|lassi|buttermilk|mojito|watermelon|mint/,"Sweet Cravings":/cake|brownie|ice cream|pastry|dessert|gulab|kulfi|waffle|sweet/,"Comfort Food":/rice|biryani|pasta|noodle|soup|thali|curry|dal|paneer|pizza/,"Quick Bites":/sandwich|fries|nachos|burger|snack|wrap|roll|starter/};
+ const isBeverage=d=>/drink|beverage|juice|mocktail|shake|smoothie|coffee|tea|lassi|mojito|lemonade|soda|water/.test([d.name,d.cat,d.section,d.subcategory].join(" ").toLowerCase());
  const main=/biryani|rice|curry|paneer|dal|pasta|noodle|pizza|burger|wrap|thali/.test(cartText);
- return dishes.filter(d=>isMenuDishVisible(d)&&!inCart.has(Number(d.id))&&d.diet!=="unknown"&&(!vegOnly||d.diet==="veg")&&(!taste||tasteRules[taste]?.test([d.name,d.cat,d.section,d.subcategory,d.keywords].join(" ").toLowerCase()))).map(d=>{
+ return dishes.filter(d=>isMenuDishVisible(d)&&!inCart.has(Number(d.id))&&d.diet!=="unknown"&&(!vegOnly||d.diet==="veg")&&(!taste||(taste==="Spicy & Filling"?!isBeverage(d)&&tasteRules[taste].test([d.name,d.cat,d.section,d.subcategory,d.keywords].join(" ").toLowerCase()):tasteRules[taste]?.test([d.name,d.cat,d.section,d.subcategory,d.keywords].join(" ").toLowerCase())))).map(d=>{
   const t=[d.name,d.cat,d.section,d.subcategory,d.cuisine,d.keywords].join(" ").toLowerCase();let score=0;
   if(main&&/naan|roti|raita|papad|fries|bread|chutney|dip|salad|side/.test(t))score+=10;
   if(/biryani/.test(cartText)&&/raita|papad/.test(t))score+=15;

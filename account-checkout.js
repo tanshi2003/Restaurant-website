@@ -489,7 +489,7 @@
         } else {
           setAuthMode("signin");
           showResendConfirmation(true);
-          message(authMessage, "We've sent a confirmation email. Open the latest message and confirm your address before signing in.", false);
+          message(authMessage, "A confirmation request was accepted. Check Inbox, Spam and Promotions before trying again.", false);
         }
       } else {
         const { data, error } = await accountClient.auth.signInWithPassword({ email, password });
@@ -509,6 +509,8 @@
         setAuthMode("signin");
         showResendConfirmation(true);
         message(authMessage, "An account already exists for this email. Sign in or resend its confirmation email.", true);
+      } else if (code === "invalid_credentials" || /invalid login credentials/i.test(detail)) {
+        message(authMessage, "Your email may already be confirmed, but the password did not match. Try Forgot password to reset it.", true);
       } else if (/password should be at least 6/i.test(detail)) {
         message(authMessage, "Choose a password with at least 8 characters, then try again.", true);
       } else {
@@ -541,7 +543,7 @@
         options: { emailRedirectTo: authRedirectUrl() }
       });
       if (error) throw error;
-      message(authMessage, "A fresh confirmation email has been sent. Open the newest email and use its link once.", false);
+      message(authMessage, "Supabase accepted the request. Check Inbox, Spam and Promotions. The default email service is rate-limited and may not deliver every request.", false);
     } catch (error) {
       message(authMessage, error.message || "We could not resend the confirmation email. Please try again shortly.", true);
     } finally {

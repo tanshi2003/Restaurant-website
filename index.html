@@ -309,7 +309,6 @@ html[data-theme="dark"] .resend-confirmation{color:#edb078}
       </div>
       <nav class="profile-tabs" aria-label="Account settings" role="tablist">
         <button class="profile-tab active" type="button" data-profile-tab="details" role="tab" aria-selected="true">Profile</button>
-        <button class="profile-tab" type="button" data-profile-tab="addresses" role="tab" aria-selected="false">Addresses</button>
         <button class="profile-tab" type="button" data-profile-tab="preferences" role="tab" aria-selected="false">Preferences</button>
         <button class="profile-tab" type="button" data-profile-tab="orders" role="tab" aria-selected="false">Orders</button>
         <button class="profile-tab" type="button" data-profile-tab="security" role="tab" aria-selected="false">Security</button>
@@ -324,19 +323,6 @@ html[data-theme="dark"] .resend-confirmation{color:#edb078}
           </div>
           <p id="emailReadOnlyHint" class="settings-hint">Your sign-in email is managed by your account provider.</p>
           <div class="auth-actions"><button class="primary" type="submit">Save profile</button></div>
-        </form>
-      </section>
-      <section class="profile-panel" data-profile-panel="addresses" role="tabpanel" hidden>
-        <div class="profile-panel-heading"><div><h4>Saved addresses</h4><p>Save home, work or any place you order from.</p></div></div>
-        <div id="savedAddresses" class="saved-addresses"><div class="account-empty">No saved addresses yet.</div></div>
-        <form id="addressForm" class="account-form address-form">
-          <h5>Add a new address</h5>
-          <div class="profile-form-grid">
-            <div class="field"><label for="newAddressLabel">Address label</label><input id="newAddressLabel" type="text" maxlength="30" placeholder="Home, Work, etc." required></div>
-            <div class="field"><label for="newAddressText">Delivery address</label><textarea id="newAddressText" rows="2" minlength="10" placeholder="House, street, area, landmark" required></textarea></div>
-          </div>
-          <label class="address-default-choice"><input id="newAddressDefault" type="checkbox"> Make this my default address</label>
-          <div class="auth-actions"><button class="primary" type="submit">Save address</button></div>
         </form>
       </section>
       <section class="profile-panel" data-profile-panel="preferences" role="tabpanel" hidden>

@@ -1,6 +1,6 @@
 # Supabase setup for Saffron & Stone
 
-The public restaurant website stays on GitHub Pages. Supabase provides customer authentication, Postgres and the secure order API through Edge Functions. The existing Vercel deployment is retained only for Olive AI's Gemini chat endpoint; it is not used by customer accounts or order history.
+The public restaurant website stays on GitHub Pages. Supabase provides customer authentication, Postgres and the secure order API through Edge Functions. Supabase Edge Functions provide Olive AI chat and shared menu-aware cart recommendations, alongside customer accounts and order history. No Vercel service is required.
 
 ## Existing project
 
@@ -8,7 +8,7 @@ Project URL: `https://btlhqtqmonwtnjjyfcce.supabase.co`
 
 Function endpoint: `https://btlhqtqmonwtnjjyfcce.supabase.co/functions/v1/restaurant-orders`
 
-## Customer authentication
+## Olive AI and menu recommendations\n\nFunctions: `olive-chat` and `menu-recommendations`. Endpoints: `/functions/v1/olive-chat` and `/functions/v1/menu-recommendations`. Store `GEMINI_API_KEY` and optional `GEMINI_MODEL` in Supabase Edge Function secrets. The recommendation function has deterministic menu-based fallbacks when Gemini is not configured or unavailable.\n\n## Customer authentication
 
 In Supabase Authentication → URL Configuration:
 

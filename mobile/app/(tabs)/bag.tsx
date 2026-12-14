@@ -80,8 +80,8 @@ export default function BagScreen() {
           {recommendationDishes.length > 0 ? (
             <View style={styles.recommendations}>
               <Text style={styles.recommendationEyebrow}>A LITTLE SOMETHING EXTRA</Text>
-              <Text style={styles.recommendationTitle}>Still hungry? These go perfectly with your order!</Text>
-              <Text style={styles.recommendationSubtitle}>Complete Your Meal, with thoughtful pairings from the menu.</Text>
+              <Text style={styles.recommendationTitle}>Complete Your Meal</Text>
+              <Text style={styles.recommendationSubtitle}>Still hungry? These go perfectly with your order!</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tasteList}>
                 {(["Spicy & Filling", "Light & Refreshing", "Sweet Cravings", "Comfort Food", "Quick Bites"] as TasteGroup[]).map((taste) => (
                   <Pressable key={taste} onPress={() => setSelectedTaste((current) => current === taste ? null : taste)} style={[styles.tasteChip, selectedTaste === taste && styles.tasteChipActive]}>

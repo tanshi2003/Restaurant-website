@@ -1,7 +1,7 @@
-// Public browser configuration. The Supabase anon/publishable key is safe to expose
-// when Row Level Security is enabled. Never put the service-role key here.
+// Public browser configuration. Only the Project URL and Publishable key belong here.
+// Never add a Supabase Secret key or database password to this file.
 window.RESTAURANT_APP_CONFIG = {
   supabaseUrl: "",
-  supabaseAnonKey: "",
+  supabasePublishableKey: "",
   orderApiUrl: "https://restaurant-website-psi-umber.vercel.app/api/orders"
 };

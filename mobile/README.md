@@ -39,6 +39,16 @@ npx expo start --tunnel
 
 Then scan the new QR code. Tunnel mode can be slower, but it avoids many Wi-Fi/router restrictions.
 
+## Keep the menu in sync
+
+The app catalogue is generated from the website's `menu-data.js` source. After updating the website menu, run:
+
+```powershell
+npm run sync-menu
+```
+
+This regenerates `src/data/menu.json` with the same customer-visible rules used by the website (available, image-ready, non-hidden, non-veg excluded). Commit the updated JSON with the website menu changes.
+
 ## Development commands
 
 ```powershell

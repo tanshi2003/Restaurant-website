@@ -5,7 +5,7 @@ function json(payload,status=200,headers={}){return new Response(JSON.stringify(
 function corsHeaders(origin){if(!origin)return{};const local=/^http:\/\/localhost(?::\d+)?$/i.test(origin),vercel=/^https:\/\/[a-z0-9.-]+\.vercel\.app$/i.test(origin);if(!ALLOWED_ORIGINS.has(origin)&&!local&&!vercel)return null;return{"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type, Accept","Access-Control-Max-Age":"86400","Vary":"Origin"}}
 function modelName(){const v=String(process.env.GEMINI_MODEL||MODEL_DEFAULT).trim();return/^[a-zA-Z0-9._-]{3,100}$/.test(v)?v:MODEL_DEFAULT}
 function normalise(v){return String(v||"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/&/g," and ").replace(/[^a-z0-9]+/g," ").trim().replace(/\s+/g," ")}
-const STOP=new Set(["a","an","the","i","me","my","we","us","you","your","please","pls","plz","can","could","would","will","want","wanna","like","love","get","give","bring","make","put","add","order","include","send","need","have","having","some","any","of","for","to","in","into","on","from","with","and","or","also","cart","bag","menu","dish","dishes","food","item","items","it","this","that","one","two","three","four","five","six","seven","eight","nine","ten","single","double","portion","under","below","less","than","rupees","rs"]);
+const STOP=new Set(["a","an","the","i","me","my","we","us","you","your","please","pls","plz","can","could","would","will","want","wanna","like","love","get","give","bring","make","put","add","order","include","send","need","have","having","some","any","of","for","to","in","into","on","from","with","and","or","also","cart","bag","menu","dish","dishes","food","item","items","it","this","that","them","those","same","both","one","two","three","four","five","six","seven","eight","nine","ten","single","double","portion","under","below","less","than","rupees","rs"]);
 function editDistance(a,b){const d=Array.from({length:a.length+1},()=>new Array(b.length+1).fill(0));for(let i=0;i<=a.length;i++)d[i][0]=i;for(let j=0;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++){const c=a[i-1]===b[j-1]?0:1;d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+c);if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1)}return d[a.length][b.length]}
 function tokenSimilarity(a,b){if(a===b)return 1;if(!a||!b)return 0;if(a.length>=4&&b.startsWith(a))return .91;if(b.length>=4&&a.startsWith(b))return .88;if(Math.min(a.length,b.length)<3)return 0;return Math.max(0,1-editDistance(a,b)/Math.max(a.length,b.length))}
 function queryTokens(s){return normalise(s).split(" ").filter(t=>t.length>1&&!STOP.has(t)&&!/^\d+$/.test(t))}
@@ -27,6 +27,9 @@ function filtersFor(text){const t=normalise(text),f={diet:null,maxPrice:null,cat
 function retrieve(message,catalog,history){
  const groups=[];for(const mention of splitMentions(message)){const matches=rankCandidates(mention,catalog);if(matches.length)groups.push({mention,matches:matches.slice(0,6)})}
  const chosen=new Map();for(const g of groups)for(const d of g.matches){const old=chosen.get(d.id);if(!old||d.matchScore>old.matchScore)chosen.set(d.id,d)}
+ const recentAssistant=(history||[]).filter(x=>x.role==="model").slice(-3).map(x=>normalise(x.parts?.[0]?.text||"")).join(" ");
+ const followup=/\\b(add|put|include|order|get|those|them|that|same|both|one|two)\\b/i.test(normalise(message));
+ if(followup&&recentAssistant){for(const d of catalog){const n=normalise(d.name);if(n.length>3&&recentAssistant.includes(n)&&!chosen.has(d.id))chosen.set(d.id,{...d,matchScore:.97})}}
  const filters=filtersFor(message);
  const filtered=catalog.filter(d=>{if(filters.diet&&d.diet!==filters.diet)return false;if(filters.maxPrice!==null&&Number(d.price)>filters.maxPrice)return false;if(filters.category&&!normalise(d.cat+" "+d.cuisine+" "+d.section).includes(filters.category))return false;if(filters.spicy&&!/spicy|chilli|chili|hot|schezwan|peri peri/i.test(d.name+" "+d.desc+" "+d.keywords))return false;return true}).sort((a,b)=>Number(a.price)-Number(b.price)).slice(0,24);
  for(const d of filtered)if(!chosen.has(d.id))chosen.set(d.id,{...d,matchScore:.51});
@@ -126,10 +129,11 @@ export default{
     return json({code:"GEMINI_UPSTREAM",error:"Google Gemini could not answer right now."},502,cors||{});
    }
    const parts=result?.candidates?.[0]?.content?.parts||[];
+   const rawCalls=parts.filter(p=>p.functionCall);
    const actions=validateCalls(parts,catalog,retrieval,cart);
    const textReply=parts.filter(p=>typeof p.text==="string").map(p=>p.text).join("").trim();
-   const reply=(textReply||fallbackReply(actions,cart)).slice(0,1800);
-   return json({reply,actions,suggestions:retrieval.items.slice(0,6).map(d=>({id:d.id,name:d.name,price:d.price,diet:d.diet,category:d.category||d.cat,matchScore:d.matchScore})),model,turn:{toolCalls:parts.filter(p=>p.functionCall).length,matchedMenuItems:retrieval.items.length}},200,cors||{});
+   const reply=(rawCalls.length?(actions.length?fallbackReply(actions,cart):"I couldn't safely match that request to an available dish or a current bag item. Tell me the dish name, or choose one of the suggestions below."):textReply||fallbackReply(actions,cart)).slice(0,1800);
+   return json({reply,actions,suggestions:retrieval.items.slice(0,6).map(d=>({id:d.id,name:d.name,price:d.price,diet:d.diet,category:d.category||d.cat,matchScore:d.matchScore})),model,turn:{toolCalls:rawCalls.length,matchedMenuItems:retrieval.items.length}},200,cors||{});
   }catch(error){
    if(error?.name==="AbortError")return json({code:"GEMINI_TIMEOUT",error:"Olive took too long to answer. Please try again."},504,cors||{});
    console.error("Olive API error:",error?.message||error);return json({code:"OLIVE_SERVER_ERROR",error:"Olive hit a server error. Please try again."},500,cors||{});

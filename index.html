@@ -196,7 +196,9 @@ const back=document.getElementById("drawerBack");document.getElementById("openCa
 document.getElementById("checkoutBtn").onclick=()=>{if(Object.keys(cart).length)document.getElementById("checkoutModal").classList.add("open")};document.getElementById("closeCheckout").onclick=()=>document.getElementById("checkoutModal").classList.remove("open");
 document.getElementById("checkoutForm").onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),order=Object.entries(cart).map(([id,q])=>q+" × "+dishes.find(d=>d.id==id).name).join(", "),payment=f.get("payment")==="upi"?"UPI / QR selected (demo only, no payment collected)":"Cash on delivery (demo only)";alert("Thanks, "+f.get("name")+"!\nOrder: "+order+"\nPayment: "+payment+"\nDelivery address: "+f.get("address")+"\nThis preview does not send orders to a restaurant or process payments.");cart={};updateCart();e.target.reset();document.getElementById("upiNote").hidden=false;document.getElementById("checkoutModal").classList.remove("open");back.classList.remove("open")};
 const chat=document.getElementById("chatBox"),msgs=document.getElementById("chatMessages");
-const chatHistory=[];
+function loadOliveSession(){try{const value=JSON.parse(sessionStorage.getItem("saffronStoneOliveSession")||"[]");return Array.isArray(value)?value.filter(x=>x&&["user","model"].includes(x.role)&&typeof x.text==="string").slice(-12):[]}catch{return[]}}
+function saveOliveSession(){try{sessionStorage.setItem("saffronStoneOliveSession",JSON.stringify(chatHistory.slice(-12)))}catch{}}
+const chatHistory=loadOliveSession();
 let chatSending=false,chatHealthChecked=false;
 const chatStatus=document.getElementById("chatStatus");
 function setChatStatus(label,state){if(chatStatus){chatStatus.textContent=label;chatStatus.dataset.state=state||""}}
@@ -219,6 +221,8 @@ document.getElementById("chatFab").onclick=()=>chat.classList.contains("open")?c
 document.getElementById("closeChat").onclick=closeOlive;
 if(chatStatus)chatStatus.addEventListener("click",()=>checkOliveHealth(true));
 function bubble(txt,who){let el=document.createElement("div");el.className="bubble "+(who||"");el.textContent=txt;msgs.appendChild(el);msgs.scrollTop=msgs.scrollHeight;return el}
+function restoreOliveSession(){chatHistory.forEach(m=>bubble(m.text,m.role==="user"?"user":"assistant"))}
+restoreOliveSession();
 function getOliveCatalog(){return dishes.filter(d=>d.imageStatus==="ready"&&d.available!==false).map(d=>({id:d.id,name:d.name,cat:d.cat,cuisine:d.cuisine,section:d.section,subcategory:d.subcategory,price:d.price,diet:d.diet,desc:d.desc||"",keywords:d.keywords||"",available:true,imageStatus:d.imageStatus}))}
 function getCurrentBag(){return Object.entries(cart).map(([id,quantity])=>({id:Number(id),quantity:Number(quantity)})).filter(x=>x.quantity>0)}
 function openCartFromOlive(){back.classList.add("open");updateCart()}
@@ -271,7 +275,7 @@ async function sendChat(text){
   if(!response.ok){const error=new Error(data.error||"Olive returned HTTP "+response.status);error.status=response.status;error.payload=data;throw error;}
   const reply=String(data.reply||"I couldn’t put together an answer just yet. Try asking about a dish or cuisine.").slice(0,1800);
   typing.remove();applyOliveActions(data.actions||[]);bubble(reply,"assistant");renderOliveSuggestions(data.suggestions||[]);
-  chatHistory.push({role:"user",text:message},{role:"model",text:reply});
+  chatHistory.push({role:"user",text:message},{role:"model",text:reply});saveOliveSession();
   setChatStatus("AI food guide · online","online");chatHealthChecked=true;
  }catch(error){
   typing.remove();

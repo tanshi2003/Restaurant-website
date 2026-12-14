@@ -19,18 +19,18 @@ The site hides dishes that are unavailable, have no suitable image, belong to a 
 - Olive, an AI food guide powered by Google Gemini, for menu questions, recommendations and bag management.
 - Supabase customer accounts with sign-up, sign-in, password reset, profile details, saved addresses and preferences.
 - Customer order history through a secured Supabase Edge Function.
-- Mobile app COD checkout backed by authenticated Supabase order creation; online payments are coming soon.
+- Dine-in ordering on the website and mobile app, with payment at the reception counter.
 
 ## What is and is not connected
 
 | Capability | Current status |
 | --- | --- |
 | Customer accounts and profile | Supabase Auth |
-| Saved addresses and preferences | Supabase user metadata |
+| Customer profile and preferences | Supabase user metadata |
 | Order history | Supabase Edge Function, authenticated and user-scoped |
 | Olive AI chat | Vercel serverless function + Google Gemini |
 | Add/update/remove items in the bag | Supported by the website and Olive |
-| Mobile COD order placement | Authenticated order creation; online payment is not available |
+| Dine-in order placement | Authenticated order creation from website and app; pay at reception |
 | Online payment transactions | Not integrated; UPI/cards/wallets are coming soon |
 | Table reservations | Not integrated |
 | Live staff messaging / handoff | Not integrated |
@@ -42,7 +42,7 @@ Olive only has tools for actions the website currently supports: add items, upda
 
 The Expo / React Native mobile app is maintained separately in [mobile/](mobile/).
 
-It includes Home, Menu, Bag, Orders, Account, editable delivery addresses, location-assisted address entry, COD checkout, order confirmation and Olive AI. UPI/cards are marked Coming soon. Orders are stored in Supabase, but an owner/staff dashboard and automatic restaurant alerts remain to be built before public customer launch.
+It includes Home, Menu, Bag, Orders, Account, dine-in checkout, optional table number, counter-payment instructions, order confirmation and Olive AI. For home delivery, customers are asked to call the restaurant. Orders are stored in Supabase, but an owner/staff order queue and automatic restaurant alerts are not yet connected.
 
 See [mobile/README.md](mobile/README.md) for setup instructions and the Android Expo Go QR-code testing flow.
 
@@ -81,11 +81,11 @@ The order-history function is:
 https://btlhqtqmonwtnjjyfcce.supabase.co/functions/v1/restaurant-orders
 ~~~
 
-Its source is supabase/functions/restaurant-orders/index.ts. JWT verification is enabled. The function verifies the signed-in customer's session, returns only that customer's orders, and accepts authenticated COD order creation from the mobile app. Online payment requests are rejected.
+Its source is supabase/functions/restaurant-orders/index.ts. JWT verification is enabled. The function verifies the signed-in customer's session, returns only that customer's orders, and accepts dine-in orders from both the website and mobile app. Orders carry an optional table number and are marked for payment at the reception counter. Online payment and in-app home delivery are not enabled.
 
 For project configuration, schema deployment, authentication redirect URLs and testing steps, see [supabase/SETUP.md](supabase/SETUP.md).
 
-**Website order placement remains disabled** in config.js. Mobile COD orders are enabled through the authenticated Supabase Edge Function and use prices stored in menu_items. Online payment is not integrated. Before public launch, confirm the menu, delivery coverage, opening hours, cancellation policy and fulfilment process, and add a restaurant-side order dashboard or alert workflow.
+**Website and mobile dine-in ordering are enabled** through the authenticated Supabase Edge Function and use prices stored in `menu_items`. Dine-in orders have no delivery fee and are paid at reception. Home delivery is handled by phone with the restaurant. Online payment is not integrated. Before public launch, add and test a restaurant-side order queue or alert workflow so staff can see incoming orders; customer order history alone does not notify the kitchen or reception.
 
 ## Run locally
 
@@ -122,4 +122,4 @@ The customer site can be previewed locally. Olive still requires the Vercel chat
 
 ## Before enabling real orders
 
-Confirm the restaurant's identity and contact details, current menu prices, delivery area, hours, cancellation/refund policy and fulfilment process. Review every dish image and its licence. Verify dietary and allergen information with the kitchen. Test authenticated order history before enabling order creation. No payment gateway is currently connected.
+Confirm the restaurant's identity and contact details, current menu prices, table numbering, operating hours and cancellation policy. Review every dish image and its licence. Verify dietary and allergen information with the kitchen. Test dine-in ordering end to end and add the restaurant-side order queue before promoting QR ordering to customers. No payment gateway is connected; payment is made at reception.

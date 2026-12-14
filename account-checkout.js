@@ -165,6 +165,8 @@
     if (button) button.hidden = !show;
   }
 
+  const initialAuthCallback = authCallbackParams();
+
   const publishableKey = String(config.supabasePublishableKey || config.supabaseAnonKey || "").trim();
 
   function configured() {
@@ -278,7 +280,7 @@
   }
 
   if (accountClient) {
-    const authCallback = authCallbackParams();
+    const authCallback = initialAuthCallback;
     let confirmationHandled = false;
 
     const handleSignupConfirmation = () => {
@@ -507,6 +509,8 @@
         setAuthMode("signin");
         showResendConfirmation(true);
         message(authMessage, "An account already exists for this email. Sign in or resend its confirmation email.", true);
+      } else if (/password should be at least 6/i.test(detail)) {
+        message(authMessage, "Choose a password with at least 8 characters, then try again.", true);
       } else {
         message(authMessage, detail || "We could not complete sign-in. Please try again.", true);
       }

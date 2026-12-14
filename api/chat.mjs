@@ -264,8 +264,9 @@ export default{
    const rawCalls=parts.filter(p=>p.functionCall);
    const actions=validateCalls(parts,catalog,retrieval,cart);
    const textReply=parts.filter(p=>typeof p.text==="string").map(p=>p.text).join("").trim();
-   const reply=(rawCalls.length?(actions.length?fallbackReply(actions,cart):"I couldn't safely match that request to an available dish or a current bag item. Tell me the dish name, or choose one of the suggestions below."):textReply||fallbackReply(actions,cart)).slice(0,1800);
    const suggestions=retrieval.hasRelevantContext&&(!retrieval.isFollowup||retrieval.isShowMore)?retrieval.items.slice(0,8).map(d=>({id:d.id,name:d.name,price:d.price,diet:d.diet,category:d.category,description:d.description,image:d.image,matchScore:d.matchScore})):[]; 
+   const shortMenuReply=suggestions.length?"Here are the dishes that match your preferences. Tap Add + on any card to put it in your bag.":"";
+   const reply=(rawCalls.length?(actions.length?fallbackReply(actions,cart):"I couldn't safely match that request to an available dish or a current bag item. Tell me the dish name, or choose one of the suggestions below."):shortMenuReply||textReply||fallbackReply(actions,cart)).slice(0,1800); 
    return json({reply,actions,suggestions,model:result?.modelVersion||model,turn:{toolCalls:rawCalls.length,matchedMenuItems:retrieval.items.length}},200,cors||{});
   }catch(error){
    if(error?.name==="AbortError")return json({code:"GEMINI_TIMEOUT",error:"Olive took too long to answer. Please try again."},504,cors||{});

@@ -17,6 +17,9 @@ jobs:
         with:
           node-version: 24
 
+      - name: Check Olive API and menu sync syntax
+        run: node --check api/chat.mjs && node --check mobile/scripts/sync-menu.mjs
+
       - name: Install mobile dependencies
         working-directory: mobile
         run: npm install --no-audit --no-fund

@@ -32,14 +32,13 @@ The function uses a request-scoped `@supabase/supabase-js` client. It verifies t
 
 Keep JWT verification enabled. Browser requests include the public Publishable key in `apikey` and the user's access token in `Authorization`.
 
-## Order placement safety
+## Mobile COD order placement
 
-The Edge Function refuses POST requests unless both of its environment variables are set to true:
+The Edge Function accepts authenticated mobile order requests with `paymentMethod: "cod"` only. It rejects other payment methods until an online payment provider is integrated. The database function calculates order totals using the prices stored in `menu_items`, checks menu availability and requires the signed-in user's ID to match the order owner.
 
-- `ORDERS_ENABLED=true`
-- `MENU_PRICES_VERIFIED=true`
+The GitHub Pages website keeps its own checkout submission disabled in `config.js`. No online payment is collected by either client.
 
-Leave both unset or false until the restaurant's menu prices, delivery area, operating hours and fulfilment process are actually verified. The frontend also keeps order placement disabled meanwhile. The current online-payment choice is display-only and no online payment is collected.
+Before public launch, confirm menu prices, delivery coverage, operating hours, cancellation/refund policy and fulfilment. The current database stores orders and customers can see their own history, but an owner/staff order dashboard and automatic restaurant alerts are not connected yet. Build and test that restaurant-side workflow before promoting the app to customers.
 
 ## Testing
 

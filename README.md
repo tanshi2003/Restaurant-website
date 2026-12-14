@@ -56,29 +56,23 @@ Olive can explain common food styles and suggest listed menu items. Exact recipe
 
 ## Customer accounts, ordering and payment UI
 
-The customer account panel uses Supabase Auth for sign-in, profiles, saved addresses and preferences. Order history and the order API use Supabase Postgres plus the Vercel serverless API.
+The customer account panel uses Supabase Auth for sign-in, profiles, saved addresses and preferences. Order history and the order API are handled by a Supabase Edge Function. The public website remains hosted on GitHub Pages.
 
 **Online payment is display-only.** The site does not connect to a payment gateway or collect money.
 
-### Fresh Supabase setup
+### Supabase Edge Function
 
-Follow [`supabase/SETUP.md`](supabase/SETUP.md) for the complete click-by-click instructions.
+The `restaurant-orders` function is stored in `supabase/functions/restaurant-orders/index.ts` and deployed to:
 
-- Use the Supabase Project URL and Publishable key in `config.js`.
-- Keep the Supabase Secret key in Vercel server-side environment variables only.
-- The setup guide includes the database schema, email sign-in, redirect URL, menu sync and testing steps.
-- Supabase's default email sender is restricted; configure custom SMTP before accepting registrations from real customers.
+`https://btlhqtqmonwtnjjyfcce.supabase.co/functions/v1/restaurant-orders`
 
-**Ordering remains disabled intentionally.** Menu prices and fulfilment details are sample project content. Keep `MENU_PRICES_VERIFIED=false` and `ORDERS_ENABLED=false` until the restaurant's prices, delivery rules, operating hours and fulfilment process are verified.
+It uses the authenticated customer's JWT and a user-scoped Supabase client. Order history is protected by Row Level Security. The database order-creation function checks that the signed-in user can create orders only for their own account. No service-role or secret key is exposed in the browser.
 
-### What the backend enforces
+Order placement remains disabled until menu prices and fulfilment details are verified. The Edge Function checks `ORDERS_ENABLED=true` and `MENU_PRICES_VERIFIED=true` before it accepts an order.
 
-- Every order request requires a valid Supabase customer session.
-- The order API reads prices from the Supabase `menu_items` table and does not trust prices or totals sent by the browser.
-- The `create_customer_order` database function creates an order and its line items in one transaction.
-- Customers can retrieve only their own order history. Row Level Security is enabled on the customer order tables.
-- Online-payment selections remain unpaid; no online transaction is performed.
+### Deployment
 
+Deploy the function through the Supabase dashboard or CLI. Keep JWT verification enabled so only authenticated customer sessions can access the function.
 
 ## Deployment
 

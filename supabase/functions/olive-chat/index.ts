@@ -48,7 +48,7 @@ function filtersFor(text,catalog=[]){
   const hit=aliases.find(([word])=>words.includes(word));
   if(hit&&categories.includes(hit[1]))f.category=hit[1];
  }
- f.spicy=/\b(spicy|hot|fiery|chilli|chili|schezwan|peri peri)\b/.test(t);
+ f.spicy=/\b(spicy|fiery|chilli|chili|schezwan|peri peri)\b/.test(t);
  return f;
 }
 function retrieve(message,catalog,history){

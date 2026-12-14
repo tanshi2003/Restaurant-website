@@ -35,7 +35,6 @@ for (let offset = 0; offset < rows.length; offset += batchSize) {
     method: "POST",
     headers: {
       "apikey": key,
-      "Authorization": "Bearer " + key,
       "Content-Type": "application/json",
       "Prefer": "resolution=merge-duplicates,return=minimal"
     },

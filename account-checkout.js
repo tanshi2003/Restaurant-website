@@ -168,7 +168,7 @@
 
   const initialAuthCallback = authCallbackParams();
 
-  const publishableKey = String(config.supabasePublishableKey || config.supabaseAnonKey || "").trim();
+
 
   function configured() {
     return Boolean(window.supabase && typeof window.supabase.createClient === "function" &&

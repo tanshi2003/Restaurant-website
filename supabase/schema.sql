@@ -137,7 +137,7 @@ begin
     ));
   end loop;
 
-  v_delivery_fee := case when v_subtotal = 0 or v_subtotal >= 799 then 0 else 35 end;
+  v_delivery_fee := case when v_item_count > 0 and v_subtotal >= 799 then 0 when v_item_count > 0 then 35 else 0 end;
   v_total := v_subtotal + v_delivery_fee;
 
   update public.orders

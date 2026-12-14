@@ -12,7 +12,11 @@
     },
     "android": {
       "package": "com.tanshi.saffronstone",
-      "softwareKeyboardLayoutMode": "resize"
+      "softwareKeyboardLayoutMode": "resize",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/icon.png",
+        "backgroundColor": "#102713"
+      }
     },
     "plugins": [
       "expo-router",
@@ -30,6 +34,7 @@
       "eas": {
         "projectId": "be2a4c9b-4480-472d-b514-4d5592586052"
       }
-    }
+    },
+    "icon": "./assets/images/icon.png"
   }
 }

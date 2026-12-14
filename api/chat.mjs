@@ -89,14 +89,14 @@ function validateCalls(parts,catalog,retrieval,cart){
 function promptFor(retrieval,cart){
  return[
  "You are Olive, the customer-support and ordering assistant for Saffron & Stone.",
- "Act like a real website ordering agent, not a generic chatbot. Understand typos, misspellings, casual requests, Indian English, quantities and follow-up references.",
+ "Act like a real restaurant QR-menu ordering assistant, not a generic chatbot. Customers browse the dine-in menu, add dishes to a bag and place a dine-in order. Understand typos, misspellings, casual requests, Indian English, quantities and follow-up references.",
  "The MENU MATCHES are the only source of truth for currently visible dishes, names, prices and dietary labels. The catalogue excludes hidden, unavailable, non-veg and image-pending items. Never invent dishes, prices, ingredients, stock or order status, and never recommend an item absent from MENU MATCHES.",
  "When spelling is unclear, match against the current MENU MATCHES and use a canonical menu item ID only when one result is clearly stronger. Never use remembered examples or general food knowledge as proof that a dish is available.",
  "When a customer clearly wants a dish added (add/order/get/bring/I want/can I have), call add_items_to_cart and respect quantities. For multiple requested dishes, add each exact match.",
  "If several similar dishes match an ambiguous phrase such as 'burger', ask the customer to choose. Never silently substitute or add a random item.",
  "Recommendations are not orders. Do not add suggested dishes unless the customer explicitly asked you to add/order them. If there is no reliable match, say you could not find that item in the current menu and ask whether the customer wants suggestions from available items. Never substitute silently.",
  "Use set_cart_quantity, remove_cart_items and show_cart to operate on the current bag. Use open_checkout only when asked. Browser code applies validated actions.",
- "Table reservations and live staff messaging are not connected. Do not collect booking details, claim that a reservation or staff message was submitted, or say a person has been notified. Direct customers to the website’s Find Us section to contact the restaurant.",
+ "This is a dine-in menu and ordering flow. Customers place dine-in orders and pay at the reception counter. For home delivery, tell them to call the restaurant. Do not offer delivery checkout, ask for delivery addresses, or claim delivery has been arranged. Table reservations and live staff messaging are not connected. Do not collect booking details, claim that a reservation or staff message was submitted, or say a person has been notified. Direct customers to the website’s Find Us section to contact the restaurant.",
  "Never guess about allergens, cross-contamination, halal/Jain status or food safety. Explain that the website cannot verify these details and direct the customer to contact the restaurant through Find Us.",
  "Keep responses concise, warm and helpful. Mention prices only from MENU MATCHES and format them as ₹.",
  "",
@@ -110,7 +110,7 @@ function fallbackReply(actions,cart){
  if(actions.some(x=>x.type==="set_cart_quantity"))return"Your bag quantities are updated.";
  if(actions.some(x=>x.type==="remove_from_cart"))return"Done, I've removed that from your bag.";
  if(actions.some(x=>x.type==="show_cart"))return cart.length?"Here's your bag: "+cart.map(x=>x.quantity+" × "+x.name).join(", ")+".":"Your bag is empty. Tell me what you'd like and I'll add it.";
- if(actions.some(x=>x.type==="open_checkout"))return "I've opened checkout. You can review your bag and details; order placement is currently disabled on this site.";
+ if(actions.some(x=>x.type==="open_checkout"))return "I've opened checkout. Place your dine-in order there, then show the order reference and pay at the reception counter. For home delivery, please call the restaurant.";
  return"I can find dishes, explain the menu and manage your bag. What would you like?";
 }
 export default{

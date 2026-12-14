@@ -88,20 +88,27 @@ The customer account and order flow uses Supabase Auth, Supabase Postgres and a 
 
 ## Deployment
 
-GitHub Pages can publish the static frontend. The api/chat.mjs serverless function and Gemini integration run on Vercel; a static GitHub Pages host cannot execute that API route. The configured Vercel chat endpoint is therefore used by the GitHub Pages frontend.
+GitHub Pages can publish the static frontend. The api/chat.mjs and api/orders.mjs serverless functions run on Vercel; a static GitHub Pages host cannot execute API routes. The frontend calls the configured Vercel endpoints.
 
 ## Files
 
     .
     ├── index.html
     ├── menu-data.js
+    ├── config.js
+    ├── account-checkout.js
     ├── README.md
-    └── api/
-        └── chat.js
+    ├── api/
+    │   ├── chat.mjs
+    │   └── orders.mjs
+    ├── supabase/
+    │   └── schema.sql
+    └── scripts/
+        └── sync-menu-to-supabase.mjs
 
 ## Before going live
 
-Replace the sample restaurant identity, address, hours, menu prices and food photography with approved business details. Verify every dietary label and allergen detail with the kitchen. Items marked Check with kitchen are intentionally not included in either Veg or Non-veg results until confirmed. Configure a real payment provider and order-management backend before accepting customer orders.
+Confirm the restaurant identity, address, contact details, hours, menu prices, delivery policy and food photography before launch. Verify dietary labels and allergen details with the kitchen. Items marked Check with kitchen are intentionally excluded from Veg and Non-veg filters until confirmed. Keep live ordering disabled until the business has verified all details and tested the complete payment and fulfilment flow.
 ## Generate one unique photo for every menu entry
 
 The repository includes a resumable GitHub Actions image generator. It creates one separate, dish-specific image file for each menu entry (including add-ons), checks image file hashes so identical files are not reused, updates the menu data with the local image path, and commits completed assets directly to `main`.

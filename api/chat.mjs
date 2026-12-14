@@ -54,7 +54,7 @@ function retrieve(message,catalog,history){
  const userTurns=(history||[]).filter(x=>x.role==="user");
  const assistantTurns=(history||[]).filter(x=>x.role==="model");
  const current=normalise(message);
- const showMore=/^(show more|more options|more dishes|see more|another few|more please)$/.test(current);
+ const showMore=/^(show more|show me more|more options|more dishes|see more|another few|more please|more of these)$/.test(current);
  const affirmative=/^(yes|yeah|yep|yup|sure|okay|ok|please|go ahead|do it|sounds good|absolutely)$/.test(current);
  const previousUser=userTurns.length>1?userTurns[userTurns.length-2]?.parts?.[0]?.text:"";
  const searchText=showMore&&previousUser?previousUser:message;
@@ -69,7 +69,14 @@ function retrieve(message,catalog,history){
   const existing=chosen.get(dish.id);
   if(!existing||dish.matchScore>existing.matchScore)chosen.set(dish.id,dish);
  }
- const followup=affirmative||showMore||/\b(add|put|include|order|get|those|them|that|same|both|one|two)\b/.test(current);
+ const followup=affirmative||(!showMore&&/\b(add|put|include|order|get|those|them|that|same|both|one|two)\b/.test(current));
+ const previouslyDisplayed=new Set();
+ if(showMore){
+  for(const dish of catalog){
+   const name=normalise(dish.name);
+   if(name.length>3&&normalise(previousAssistantText).includes(name))previouslyDisplayed.add(dish.id);
+  }
+ }
  if(followup&&previousAssistantText){
   for(const dish of catalog){
    const name=normalise(dish.name);
@@ -100,7 +107,7 @@ function retrieve(message,catalog,history){
   }
   for(const dish of filtered.slice(0,24))if(!chosen.has(dish.id))chosen.set(dish.id,{...dish,matchScore:.51});
  }
- const items=[...chosen.values()].slice(0,36).map(d=>({
+ const items=[...chosen.values()].filter(d=>!showMore||!previouslyDisplayed.has(d.id)).slice(0,36).map(d=>({
   id:d.id,name:d.name,category:d.cat,section:d.section,subcategory:d.subcategory,
   price:d.price,diet:d.diet,description:d.desc||"",image:d.image||"",available:d.available!==false,matchScore:d.matchScore
  }));

@@ -7,7 +7,7 @@ const ALLOWED_ORIGINS = new Set([
 ]);
 const MODEL = Deno.env.get("GEMINI_MODEL") || "gemini-2.0-flash";
 
-function cors(origin: string | null) {
+function cors(origin: string | null): Record<string, string> | null {
   if (!origin) return {};
   if (!ALLOWED_ORIGINS.has(origin)) return null;
   return {

@@ -10,17 +10,15 @@ import { useCartStore } from "@/store/cart";
 export default function MenuScreen() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
-  const [diet, setDiet] = useState<"all" | "veg">("all");
   const addItem = useCartStore((state) => state.addItem);
   const setQuantity = useCartStore((state) => state.setQuantity);
   const cartItems = useCartStore((state) => state.items);
   const categories = useMemo(() => ["All", ...Array.from(new Set(menuItems.map((item) => item.category)))], []);
   const filtered = useMemo(() => menuItems.filter((item) => {
     const matchesCategory = category === "All" || item.category === category;
-    const matchesDiet = diet === "all" || item.diet === "veg";
     const haystack = (item.name + " " + item.category + " " + item.section).toLowerCase();
-    return matchesCategory && matchesDiet && haystack.includes(query.trim().toLowerCase());
-  }), [query, category, diet]);
+    return matchesCategory && haystack.includes(query.trim().toLowerCase());
+  }), [query, category]);
 
   return (
     <View style={styles.screen}>
@@ -33,10 +31,6 @@ export default function MenuScreen() {
         <Ionicons name="search-outline" size={18} color={theme.colors.muted} />
         <TextInput value={query} onChangeText={setQuery} placeholder="Search dishes, flavours..." placeholderTextColor={theme.colors.muted} style={styles.input} />
         {!!query && <Pressable onPress={() => setQuery("")}><Ionicons name="close-circle" size={18} color={theme.colors.muted} /></Pressable>}
-      </View>
-      <View style={styles.filters}>
-        <Pressable onPress={() => setDiet("all")} style={[styles.filter, diet === "all" && styles.filterActive]}><Text style={[styles.filterText, diet === "all" && styles.filterTextActive]}>All dishes</Text></Pressable>
-        <Pressable onPress={() => setDiet("veg")} style={[styles.filter, diet === "veg" && styles.filterActive]}><Text style={[styles.filterText, diet === "veg" && styles.filterTextActive]}>Vegetarian</Text></Pressable>
       </View>
       <ScrollView horizontal nestedScrollEnabled keyboardShouldPersistTaps="handled" style={styles.categoryScroll} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categories}>
         {categories.map((item) => (
@@ -78,11 +72,6 @@ const styles = StyleSheet.create({
   subhead: { color: theme.colors.muted, fontSize: 12, marginTop: 3 },
   search: { marginHorizontal: 20, marginBottom: 10, height: 46, backgroundColor: theme.colors.white, borderWidth: 1, borderColor: theme.colors.line, borderRadius: 999, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 9 },
   input: { flex: 1, color: theme.colors.ink, fontSize: 12 },
-  filters: { paddingHorizontal: 20, flexDirection: "row", gap: 8, marginBottom: 12 },
-  filter: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: theme.colors.line },
-  filterActive: { backgroundColor: theme.colors.green, borderColor: theme.colors.green },
-  filterText: { color: theme.colors.muted, fontSize: 10, fontWeight: "700" },
-  filterTextActive: { color: theme.colors.white },
   categoryScroll: { flexGrow: 0, flexShrink: 0, height: 54, minHeight: 54, maxHeight: 54, width: "100%" },
   categories: { flexDirection: "row", flexWrap: "nowrap", paddingHorizontal: 20, gap: 8, paddingTop: 2, paddingBottom: 10, alignItems: "center" },
   category: { minHeight: 38, minWidth: 68, justifyContent: "center", alignItems: "center", flexShrink: 0, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: "#D8D3C8", backgroundColor: "#FFFEFA" },
